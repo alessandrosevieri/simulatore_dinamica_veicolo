@@ -13,8 +13,15 @@ Simulatore didattico 3D per capire come si muovono auto e moto, come lavorano le
 - **Spiegazioni**: sotto ogni comando si legge come si regola in officina, l'effetto diretto e gli effetti indiretti. Quando lo si muove compaiono le altre misure cambiate, calcolate in quel momento.
 - **Esplora**: regolazioni libere. **Guidata**: 23 clienti con un difetto da trovare, 12 per l'auto e 11 per la moto.
 - **Verifica**: un cliente a sorpresa, una sola consegna, punteggio su 100 e scheda finale da stampare o copiare. I valori si leggono solo dopo averli misurati. Non viene salvato nessun dato dello studente.
+- **Area docente**: si scelgono da uno a otto veicoli, il tempo, l'ordine e che cosa vede lo studente alla fine. Si ottengono un link e un codice.
 
-Non c'è ancora l'area docente.
+## Area docente: come funziona
+
+1. In fondo al pannello si preme «Area docente», si scelgono i veicoli e si copia il link o il codice.
+2. Con il link si apre subito la prova. Con il codice si va in «Verifica» e lo si scrive in «Hai un codice?».
+3. Lo studente stampa o copia la scheda finale. Il docente non riceve nulla in automatico: non c'è un server.
+
+Il codice contiene la prova ma non è una protezione: chi legge il programma può trovare i casi. Nel browser resta solo il numero di volte in cui la prova è stata iniziata, senza nomi. Un link già dato può non funzionare più se si tolgono casi da `js/casi.js`.
 
 ## Tastiera
 
@@ -40,6 +47,7 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 - `js/casi.js`: testi e valori dei casi; in fondo le risposte proposte nella Verifica
 - `js/grandezze.js`: spiegazioni di angoli e misure
 - `js/verifica.js`: pesi del punteggio (`PUNTI`), con i calcoli separati dall'interfaccia
+- `js/prova.js`: codice, tempo e svolgimento della prova preparata dal docente
 - `js/variabili.js`: come si regola ogni variabile e che cosa comporta
 - `js/tipi.js`: pregi e limiti dei tipi di sospensione
 - `js/esiti.js`: frasi che descrivono le prove

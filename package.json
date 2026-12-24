@@ -1,1 +1,1 @@
-{ "type": "module", "private": true, "scripts": { "test": "for f in verify/[1-9]*.mjs; do node $f || exit 1; done" } }
+{ "type": "module", "private": true, "scripts": { "test": "for f in $(ls verify/[1-9]*.mjs | sort -V); do node $f || exit 1; done" } }
