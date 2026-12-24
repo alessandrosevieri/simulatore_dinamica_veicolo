@@ -3,19 +3,22 @@ import { AUTO, MOTO, FONDI } from './dati.js';
 import { Auto, provaAuto, regolazioniAuto } from './fisica/auto.js';
 import { Moto, provaMoto, regolazioniMoto } from './fisica/moto.js';
 import { Angolo } from './fisica/cinematica.js';
+import { Asse, TIPI_AUTO } from './fisica/tipi-auto.js';
+import { TIPI_ANT, TIPI_POST } from './fisica/tipi-moto.js';
+import { TESTI_AUTO, TESTI_ANT, TESTI_POST } from './tipi.js';
 import { D, G, clamp } from './fisica/vettori.js';
-import { GRANDEZZE, RUOTA, num } from './grandezze.js';
+import { GRANDEZZE, REGISTRI, RUOTA, centro, num } from './grandezze.js';
 import { casiDi } from './casi.js';
 import { Scena } from './grafica/scena.js';
 import { V } from './grafica/parti.js';
-import { VOCI, disegnaGrafico } from './grafico.js';
+import { VOCI, disegnaGrafico, disegnaCurve } from './grafico.js';
 import { frasi, confronto } from './esiti.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], copia = o => JSON.parse(JSON.stringify(o));
 const nuovoReg = () => ({ auto: regolazioniAuto(), moto: regolazioniMoto() });
 const TEST = { frenata: 'Rettilineo e frenata', curva: 'Curva a sinistra', dosso: { auto: 'Dosso', moto: 'Otto dossi di fila' } };
 const nuoveOpz = () => ({ auto: { tipo: 'frenata', v: { frenata: 70, curva: 60, dosso: 40 }, fondo: 'asciutto', carico: 'nessuno', R: 60, dec: .8, h: .06 }, moto: { tipo: 'frenata', v: { frenata: 70, curva: 50, dosso: 30 }, fondo: 'asciutto', pilota: 75, passeggero: 0, R: 40, dec: .8, h: .03 } });
-const S = { v: 'auto', modo: 'esplora', vista: 'intero', ruota: 0, g: { auto: 'campanatura', moto: 'cannotto' }, ex: 1, corpo: 'piena', reg: nuovoReg(), man: { su: 0, be: 0, ro: 0, st: 0, la: 0 }, opz: nuoveOpz(), caso: null, sugg: 0, esito: null, prima: null, run: null, rif: null, affianca: false, t: 0, play: false, lento: false, voce: 'carico', aperti: { mis: true, reg: false, muovi: false, prova: true } };
+const S = { v: 'auto', modo: 'esplora', vista: 'intero', ruota: 0, g: { auto: 'campanatura', moto: 'cannotto' }, ex: 1, corpo: 'piena', reg: nuovoReg(), man: { su: 0, be: 0, ro: 0, st: 0, la: 0 }, opz: nuoveOpz(), caso: null, sugg: 0, esito: null, prima: null, run: null, rif: null, affianca: false, t: 0, play: false, lento: false, voce: 'carico', moto_c: 'uguale', aperti: { tipo: false, mis: true, reg: false, muovi: false, prova: true } };
 let mod, vis, rifMis; const scena = new Scena($('#scena'), $('#marks'));
 
 /* ---------- modello corrente ---------- */
@@ -25,17 +28,22 @@ function ricalcola() {
 }
 /** geometria esagerata solo nel disegno: l'etichetta mostra sempre il valore vero */
 function disegno() {
-  const g = S.g.auto; if (!auto() || S.ex === 1 || !['campanatura', 'convergenza', 'incidenza'].includes(g)) return mod.ang; const k = S.ex + g;
-  if (vis?.k !== k) vis = { k, a: mod.ang.map((a, i) => { const lim = g === 'incidenza' ? 16 : 11, v = { ...reg().angoli[i] }; v[g] = clamp(v[g] * S.ex, -lim, lim); return new Angolo(a.g, a.s, a.nom, a.R).regola(v); }) }; return vis.a;
+  const g = S.g.auto; if (!auto() || S.ex === 1 || !['campanatura', 'convergenza', 'incidenza'].includes(g)) return mod; const k = S.ex + g;
+  if (vis?.k !== k) { const a = reg().angoli.map(q => { const lim = g === 'incidenza' ? 16 : 11, v = { ...q }; v[g] = clamp(v[g] * S.ex, -lim, lim); return v; }), o = Object.create(mod); o.k = k; o.ang = mod.ang.map((q, i) => new Angolo(q.g, q.s, q.nom, q.R).regola(a[i])); o.asse = TIPI_AUTO[reg().tipo].reg ? new Asse(reg().tipo, a.slice(2)) : mod.asse; vis = o; } return vis;
 }
 function posaFerma() {
   const f = mod.fermo, m = S.man; if (auto()) { const y = f.y - m.su, th = f.th + m.be * D, ph = f.ph + m.ro * D, e = f.zu.map((z, i) => clamp(z - (y - ((i < 2 ? 1 : -1) * AUTO.passo / 2 - mod.zg) * th + (i % 2 ? -1 : 1) * AUTO.carreggiata / 2 * ph), -.1, .1)); return { ...f, y, th, ph, e }; }
-  const p = [clamp(f.p[0] + m.su + m.be / 100, 0, MOTO.corsa[0]), clamp(f.p[1] + m.su - m.be / 100, 0, MOTO.corsa[1])]; return { ...f, ...mod.posaCorse(p) };
+  const p = [clamp(f.p[0] + m.su + m.be / 100, 0, mod.corsa[0]), clamp(f.p[1] + m.su - m.be / 100, 0, MOTO.corsa[1])]; return { ...f, ...mod.posaCorse(p) };
 }
 const mosso = () => Object.entries(S.man).some(([k, v]) => k !== 'st' && Math.abs(v) > 1e-6);
 
 /* ---------- pannello ---------- */
-const cursore = (id, nome, min, max, passo, val, testo) => `<label class="r"><span>${nome}<output id="${id}-o">${testo}</output></span><input type="range" id="${id}" min="${min}" max="${max}" step="${passo}" value="${val}"></label>`;
+const due_ = (id, a, b) => `<div class="eff" data-e="${id}"><p data-s="1"><i>▲</i>${a}</p><p data-s="-1"><i>▼</i>${b}</p></div>`;
+/** che cosa succede se aumenta e se diminuisce: sta subito sotto il cursore */
+const effetti = id => { const r = REGISTRI[id], g = ['campanatura', 'convergenza', 'incidenza'].includes(id) && GRANDEZZE.auto.find(q => q.id === id); return r ? due_(id, r[0], r[1]) : g ? due_(id, g.piu, g.meno) : ''; };
+/** accende la riga che vale adesso: +1 sopra la norma, -1 sotto, 0 nella norma */
+const accendi = (e, k) => e.querySelectorAll('[data-s]').forEach(p => p.classList.toggle('vale', +p.dataset.s === k));
+const cursore = (id, nome, min, max, passo, val, testo) => `<label class="r"><span>${nome}<output id="${id}-o">${testo}</output></span><input type="range" id="${id}" min="${min}" max="${max}" step="${passo}" value="${val}"></label>${effetti(id)}`;
 const segm = (id, voci, sel) => `<div class="seg" id="${id}">${voci.map(([k, t]) => `<button data-k="${k}" aria-pressed="${String(k) === String(sel)}">${t}</button>`).join('')}</div>`;
 const scelta = (id, nome, voci, sel) => `<label class="s">${nome}<select id="${id}">${voci.map(([k, t]) => `<option value="${k}"${String(k) === String(sel) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const sezione = (id, t, c) => `<details id="d-${id}" data-d="${id}"${S.aperti[id] ? ' open' : ''}><summary>${t}</summary><div>${c}</div></details>`;
@@ -43,7 +51,7 @@ const it = (x, d) => (Math.abs(x) < .5 * 10 ** -d ? 0 : x).toFixed(d).replace('.
 
 function pannello() {
   const g = S.modo === 'guidata'; $('#side').innerHTML = `<h1>Dinamica del veicolo</h1>${segm('veh', [['auto', 'Auto'], ['moto', 'Moto']], S.v)}${segm('modo', [['esplora', 'Esplora'], ['guidata', 'Guidata']], S.modo)}
-    ${g && !S.caso ? clienti() : `${g ? cliente() : ''}${sezione('mis', auto() ? 'Banco assetto: misure' : 'Banco: misure', misure())}${sezione('reg', 'Regolazioni', regolazioni())}${g ? '' : sezione('muovi', auto() ? 'Muovi la scocca' : 'Muovi le sospensioni', muovi())}${sezione('prova', 'Prova su strada', prova())}`}`;
+    ${g && !S.caso ? clienti() : `${g ? cliente() : ''}${g ? '' : sezione('tipo', 'Tipo di sospensione', tipi())}${sezione('mis', auto() ? 'Banco assetto: misure' : 'Banco: misure', misure())}${sezione('reg', 'Regolazioni', regolazioni())}${g ? '' : sezione('muovi', auto() ? 'Muovi la scocca' : 'Muovi le sospensioni', muovi())}${sezione('prova', 'Prova su strada', prova())}`}`;
   collega(); aggiornaMisure(); viste();
 }
 const clienti = () => `<div class="blocco"><h2>Chi aspetta in officina</h2>${casiDi(S.v).map((c, i) => `<button class="caso" data-caso="${c.id}"><b>Cliente ${i + 1}</b><span>${c.segnalazione}</span></button>`).join('')}<p class="nota">Ascolta il cliente, prova il veicolo, misura e correggi. Puoi seguire l'ordine che vuoi.</p></div>`;
@@ -52,18 +60,28 @@ function cliente() {
   ${S.esito ? `<div class="scheda"><b class="ok">Veicolo riparato</b><p><b>Causa:</b> ${c.causa}</p><p>${c.spiegazione}</p></div>` : ''}
   <div class="riga">${n < c.suggerimenti.length && !S.esito ? `<button id="sugg">Suggerimento ${n + 1} di ${c.suggerimenti.length}</button>` : ''}<button id="altro">Altro cliente</button></div>${S.esito ? '' : '<div class="riga"><button class="main" id="consegna">Consegna il veicolo</button></div>'}</div>`;
 }
+function tipi() {
+  const r = reg(), testo = ([a, b, c]) => `<div class="scheda"><p>${a}</p><p><b class="ok">Pregio.</b> ${b}</p><p><b class="ko">Limite.</b> ${c}</p></div>`, voci = o => Object.entries(o).map(([k, t]) => [k, t.nome]);
+  if (auto()) return `<p class="nota" style="margin:0">Davanti: McPherson. Il montante contiene l'ammortizzatore e fa da asse di sterzo: pochi pezzi e poco ingombro.</p>${scelta('tp', 'Dietro', voci(TIPI_AUTO), r.tipo)}${testo(TESTI_AUTO[r.tipo])}${scelta('mc', 'Come si muovono le ruote posteriori', [['uguale', 'Salgono insieme (dosso)'], ['rollio', 'Una sale e l\'altra scende (curva)'], ['una', 'Sale solo la sinistra (buca)']], S.moto_c)}<canvas class="grafico" id="cur"></canvas><div class="leg"><span><i style="background:#f29a2e"></i>Campanatura sin.</span><span><i style="background:#74dcc6"></i>Convergenza sin.</span><span>Gradi. Tratteggio: quadrilateri di serie</span></div>`;
+  return `${scelta('ta', 'Davanti', voci(TIPI_ANT), r.ant)}${testo(TESTI_ANT[r.ant])}<canvas class="grafico" id="cur"></canvas><div class="leg"><span><i style="background:#f29a2e"></i>Avancorsa (mm) lungo la corsa. Tratteggio: forcella</span></div>${scelta('tp', 'Dietro', voci(TIPI_POST), r.post)}${testo(TESTI_POST[r.post])}<canvas class="grafico" id="cur2"></canvas><div class="leg"><span><i style="background:#f29a2e"></i>Rapporto ruota/molla. Se scende, la sospensione è progressiva. Tratteggio: leveraggio di serie</span></div>`;
+}
+let serie0; function curve() {
+  if (!$('#cur') || !$('#d-tipo').open) return; const col = '#f29a2e', c2 = '#74dcc6';
+  if (auto()) { const xs = Array.from({ length: 29 }, (_, i) => -70 + i * 5), n = AUTO.nominali.post, b = serie0 ??= new Asse('quadrilateri', [n, n]), q = a => xs.map(x => a.risolvi(x / 1000, S.moto_c === 'uguale' ? x / 1000 : S.moto_c === 'rollio' ? -x / 1000 : 0)[0]), p = q(mod.asse), z = q(b); disegnaCurve($('#cur'), xs, [{ y: z.map(o => o.campanatura), col, tratteggio: 1 }, { y: z.map(o => o.convergenza), col: c2, tratteggio: 1 }, { y: p.map(o => o.campanatura), col }, { y: p.map(o => o.convergenza), col: c2 }], 'salita della ruota sinistra (mm)'); return; }
+  const m0 = new Moto(regolazioniMoto()), xs = Array.from({ length: 23 }, (_, i) => i * 5).filter(x => x <= mod.corsa[0] * 1000), av = m => xs.map(x => m.geometria({ ...m.fermo, th: 0, p: [x / 1000, .035] }).avancorsa), lv = m => xs.map(x => 1 / m.leva(x / 1000)[1]); disegnaCurve($('#cur'), xs, [{ y: av(m0), col, tratteggio: 1 }, { y: av(mod), col }], 'corsa anteriore (mm)'); disegnaCurve($('#cur2'), xs, [{ y: lv(m0), col, tratteggio: 1 }, { y: lv(mod), col }], 'corsa posteriore (mm)');
+}
 function misure() {
   const L = GRANDEZZE[S.v], n = auto() ? 4 : 2, teste = auto() ? ['AS', 'AD', 'PS', 'PD'] : ['Ant.', 'Post.'];
-  return `<table><thead><tr><th>${auto() ? 'A/P: ant./post. S/D: sin./des.' : ''}</th>${teste.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${L.map(q => `<tr data-g="${q.id}" class="${q.id === S.g[S.v] ? 'scelta' : ''}"><td><button>${q.it}</button></td>${q.unico ? `<td colspan="${n}" id="m-${q.id}-0"></td>` : Array.from({ length: n }, (_, i) => `<td id="m-${q.id}-${i}"></td>`).join('')}</tr>`).join('')}<tr><td>Peso sulle ruote</td>${Array.from({ length: n }, (_, i) => `<td id="m-peso-${i}"></td>`).join('')}</tr></tbody></table><div class="scheda" id="spiega"></div><div class="riga"><button id="segna">Segna come «prima»</button></div>`;
+  return `<table><thead><tr><th>${auto() ? 'A/P: ant./post. S/D: sin./des.' : ''}</th>${teste.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${L.map(q => `<tr data-g="${q.id}" class="${q.id === S.g[S.v] ? 'scelta' : ''}"><td><button>${q.it}</button></td>${q.unico ? `<td colspan="${n}" id="m-${q.id}-0"></td>` : Array.from({ length: n }, (_, i) => `<td id="m-${q.id}-${i}"></td>`).join('')}</tr>${q.id === S.g[S.v] ? `<tr class="info"><td colspan="${n + 1}"><div id="spiega"></div></td></tr>` : ''}`).join('')}<tr><td>Peso sulle ruote</td>${Array.from({ length: n }, (_, i) => `<td id="m-peso-${i}"></td>`).join('')}</tr></tbody></table><p class="nota">Tocca una voce per vederla sul modello e leggere che cosa cambia.</p><div class="riga"><button id="segna">Segna come «prima»</button></div>`;
 }
 function spiega() {
   const q = GRANDEZZE[S.v].find(x => x.id === S.g[S.v]), n = q.unico ? [0] : auto() ? (q.ant ? [0, 1] : [0, 1, 2, 3]) : [0, 1], ex = auto() && ['campanatura', 'convergenza', 'incidenza'].includes(q.id);
-  $('#spiega').innerHTML = `<b>${q.it}</b> <span class="dim">(${q.en})</span><p>${q.segno}</p><p>${q.effetto}</p><p id="pd" class="nota"></p>${ex ? cursore('ex', 'Esagera il disegno', 1, 10, 1, S.ex, '×' + S.ex) : ''}`; q.n = n; const e = $('#ex'); if (e) e.oninput = () => { S.ex = +e.value; $('#ex-o').value = '×' + S.ex; };
+  $('#spiega').innerHTML = `<b>${q.it}</b> <span class="dim">(${q.en})</span><p>${q.segno}</p>${due_('g', q.piu, q.meno)}<p id="pd" class="nota"></p>${ex ? cursore('ex', 'Esagera il disegno', 1, 10, 1, S.ex, '×' + S.ex) : ''}`; q.n = n; const e = $('#ex'); if (e) e.oninput = () => { S.ex = +e.value; $('#ex-o').value = '×' + S.ex; };
 }
 function regolazioni() {
   const r = reg(), g = S.modo === 'guidata', i = S.ruota; if (!auto()) return segm('ruo', [[0, 'Osserva davanti'], [1, 'Osserva dietro']], i) + [0, 1].map(k => `<h2 style="margin-top:${k ? 16 : 0}px">${k ? 'Dietro' : 'Davanti'}</h2>${cursore('pre' + k, 'Precarico molla', 0, 30, 1, r.precarico[k], r.precarico[k] + ' mm')}${cursore('com' + k, 'Freno in compressione, giri aperti', .25, 3, .05, r.compressione[k], it(r.compressione[k], 2))}${cursore('est' + k, 'Freno in estensione, giri aperti', .25, 3, .05, r.estensione[k], it(r.estensione[k], 2))}`).join('') + cursore('sfi', 'Steli sfilati nelle piastre', 0, 20, 1, r.sfilamento, r.sfilamento + ' mm') + '<p class="nota">I giri si contano dal registro tutto chiuso: norma da 1 a 2. Il precarico è la compressione della molla a sospensione estesa.</p><div class="riga"><button id="ripr">Rimetti i valori di serie</button></div>'.replace(g ? /<div class="riga">.*<\/div>/ : /$^/, '');
-  const a = r.angoli[i], ant = i < 2; return `${segm('ruo', [[0, 'AS'], [1, 'AD'], [2, 'PS'], [3, 'PD']], i)}<p class="nota" style="margin:0">Ruota ${RUOTA.auto[i].toLowerCase()}</p>
-  ${cursore('campanatura', 'Campanatura: ' + (ant ? 'attacco alto del montante' : 'attacco del braccio superiore'), -4, 2, .05, a.campanatura, '')}${cursore('convergenza', 'Convergenza: ' + (ant ? 'tirante dello sterzo' : 'braccetto posteriore'), -2, 2, .05, a.convergenza, '')}${ant ? cursore('incidenza', 'Incidenza: attacco alto, avanti e indietro', 0, 9, .1, a.incidenza, '') : ''}
+  const a = r.angoli[i], ant = i < 2, rg = ant || TIPI_AUTO[r.tipo].reg; return `${segm('ruo', [[0, 'AS'], [1, 'AD'], [2, 'PS'], [3, 'PD']], i)}<p class="nota" style="margin:0">Ruota ${RUOTA.auto[i].toLowerCase()}</p>
+  ${rg ? '' : `<p class="nota">Nel tipo «${TIPI_AUTO[r.tipo].nome}» campanatura e convergenza posteriori non si regolano: se sono sbagliate c'è un pezzo piegato o usurato.</p>`}${rg ? cursore('campanatura', 'Campanatura: ' + (ant ? 'attacco alto del montante' : 'attacco del braccio superiore'), -4, 2, .05, a.campanatura, '') + cursore('convergenza', 'Convergenza: ' + (ant ? 'tirante dello sterzo' : 'braccetto posteriore'), -2, 2, .05, a.convergenza, '') : ''}${ant ? cursore('incidenza', 'Incidenza: attacco alto, avanti e indietro', 0, 9, .1, a.incidenza, '') : ''}
   <div class="riga"><button id="cmolla">Sostituisci la molla</button><button id="camm">Sostituisci l'ammortizzatore</button></div>
   ${g ? '' : `${cursore('ced', 'Molla ceduta: altezza persa', 0, 45, 1, r.cedimento[i] * 1000, Math.round(r.cedimento[i] * 1000) + ' mm')}${cursore('amm', 'Efficacia dell\'ammortizzatore', .1, 1.6, .05, r.amm[i], perc(r.amm[i]))}<h2 style="margin-top:16px">Tutta l'auto</h2><div class="due">${cursore('ar0', 'Antirollio ant.', 0, 3, .1, r.antirollio[0], perc(r.antirollio[0]))}${cursore('ar1', 'Antirollio post.', 0, 3, .1, r.antirollio[1], perc(r.antirollio[1]))}${cursore('as0', 'Abbassa davanti', 0, 45, 1, r.assetto[0] * 1000, r.assetto[0] * 1000 + ' mm')}${cursore('as1', 'Abbassa dietro', 0, 45, 1, r.assetto[1] * 1000, r.assetto[1] * 1000 + ' mm')}</div><div class="riga"><button id="ripr">Rimetti i valori di serie</button></div>`}`;
 }
@@ -86,18 +104,20 @@ let attesa = 0; const superata = () => { if (S.run) S.run.vecchia = true; const 
 const cambiaReg = () => { superata(); S.esito = null; attesa ||= requestAnimationFrame(() => { attesa = 0; ricalcola(); aggiornaMisure(); }); };
 function lega(id, fn, testo) { const e = $('#' + id); if (!e) return; e.addEventListener('input', () => { const v = e.type === 'range' ? +e.value : e.value; fn(v); if (testo) $(`#${id}-o`).value = testo(v); }); }
 function collega() {
-  $$('#side details').forEach(d => d.addEventListener('toggle', () => { S.aperti[d.dataset.d] = d.open; }));
+  $$('#side details').forEach(d => d.addEventListener('toggle', () => { S.aperti[d.dataset.d] = d.open; if (d.dataset.d === 'tipo') curve(); }));
+  const cambiaTipo = (campo, ruota) => v => { const r = reg(); r[campo] = v; if (campo === 'tipo') for (const i of [2, 3]) r.angoli[i] = { ...TIPI_AUTO[v].nom }; S.ruota = ruota; if (S.vista !== 'strada') S.vista = 'sospensione'; if (S.run) S.run.vecchia = true; ricalcola(); applica(); const y = $('#side').scrollTop; pannello(); $('#side').scrollTop = y; };
+  lega('tp', auto() ? cambiaTipo('tipo', 2) : cambiaTipo('post', 1)); lega('ta', cambiaTipo('ant', 0)); lega('mc', v => { S.moto_c = v; curve(); }); curve();
   $$('#veh button').forEach(b => b.onclick = () => { if (b.dataset.k !== S.v) { S.v = b.dataset.k; S.caso = null; S.reg = nuovoReg(); S.run = S.rif = null; S.affianca = false; S.ruota = 0; S.man = { su: 0, be: 0, ro: 0, st: 0, la: 0 }; S.prima = null; S.ex = 1; if (S.vista === 'strada') S.vista = 'intero'; ricalcola(); applica(); pannello(); } });
   $$('#modo button').forEach(b => b.onclick = () => { if (b.dataset.k !== S.modo) { S.modo = b.dataset.k; esci(); } });
   $$('.caso').forEach(b => b.onclick = () => apri(casiDi(S.v).find(c => c.id === b.dataset.caso)));
   $$('#ruo button').forEach(b => b.onclick = () => { S.ruota = +b.dataset.k; applica(); pannello(); });
   $$('tr[data-g]').forEach(t => t.onclick = () => { const q = t.dataset.g, d = GRANDEZZE[S.v].find(x => x.id === q); S.g[S.v] = q; S.ex = 1; if (d.ant && S.ruota > 1) S.ruota -= 2; if (S.vista === 'strada') S.vista = 'banco'; applica(); pannello(); });
   if ($('#spiega')) spiega(); if (!mod) return; const r = reg(), i = S.ruota, o = opz();
-  if (auto()) { for (const k of ['campanatura', 'convergenza', 'incidenza']) lega(k, v => { r.angoli[i][k] = v; if (S.g.auto !== k) { S.g.auto = k; S.ex = 1; $$('tr[data-g]').forEach(t => t.classList.toggle('scelta', t.dataset.g === k)); spiega(); } cambiaReg(); }); lega('ced', v => { r.cedimento[i] = v / 1000; cambiaReg(); }, v => v + ' mm'); lega('amm', v => { r.amm[i] = v; cambiaReg(); }, perc); for (const k of [0, 1]) { lega('ar' + k, v => { r.antirollio[k] = v; cambiaReg(); }, perc); lega('as' + k, v => { r.assetto[k] = v / 1000; cambiaReg(); }, v => v + ' mm'); } }
+  if (auto()) { for (const k of ['campanatura', 'convergenza', 'incidenza']) lega(k, v => { r.angoli[i][k] = v; if (S.g.auto !== k) { S.g.auto = k; S.ex = 1; const inf = $('tr.info'); $$('tr[data-g]').forEach(t => { const x = t.dataset.g === k; t.classList.toggle('scelta', x); if (x && inf) t.after(inf); }); spiega(); } cambiaReg(); }); lega('ced', v => { r.cedimento[i] = v / 1000; cambiaReg(); }, v => v + ' mm'); lega('amm', v => { r.amm[i] = v; cambiaReg(); }, perc); for (const k of [0, 1]) { lega('ar' + k, v => { r.antirollio[k] = v; cambiaReg(); }, perc); lega('as' + k, v => { r.assetto[k] = v / 1000; cambiaReg(); }, v => v + ' mm'); } }
   else { for (const k of [0, 1]) { lega('pre' + k, v => { r.precarico[k] = v; cambiaReg(); }, v => v + ' mm'); lega('com' + k, v => { r.compressione[k] = v; cambiaReg(); }, v => it(v, 2)); lega('est' + k, v => { r.estensione[k] = v; cambiaReg(); }, v => it(v, 2)); } lega('sfi', v => { r.sfilamento = v; cambiaReg(); }, v => v + ' mm'); }
   for (const [k, , , , , f] of MUOVI[S.v]) lega('man-' + k, v => { S.man[k] = v; if (S.vista === 'strada') { S.vista = 'intero'; applica(); viste(); } aggiornaMisure(); }, f);
   const cl = (id, fn) => { const e = $('#' + id); if (e) e.onclick = fn; };
-  cl('fermo', () => { for (const k in S.man) S.man[k] = 0; pannello(); }); cl('ripr', () => { S.reg[S.v] = nuovoReg()[S.v]; cambiaReg(); requestAnimationFrame(pannello); });
+  cl('fermo', () => { for (const k in S.man) S.man[k] = 0; pannello(); }); cl('ripr', () => { S.reg[S.v] = nuovoReg()[S.v]; if (S.run) S.run.vecchia = true; ricalcola(); requestAnimationFrame(pannello); });
   cl('cmolla', () => { r.cedimento[i] = 0; r.molla[i] = 1; cambiaReg(); dillo(`Molla ${RUOTA.auto[i].toLowerCase()} sostituita.`); requestAnimationFrame(pannello); }); cl('camm', () => { r.amm[i] = 1; cambiaReg(); dillo(`Ammortizzatore ${RUOTA.auto[i].toLowerCase()} sostituito.`); requestAnimationFrame(pannello); });
   cl('segna', () => { S.prima = mod.banco(); aggiornaMisure(); dillo('Misure segnate: ora sotto ogni voce scelta vedi il valore di prima.'); });
   lega('tipo', v => { o.tipo = v; pannello(); }); const s = superata; lega('vel', v => { o.v[o.tipo] = v; s(); }, kmh); lega('R', v => { o.R = v; s(); }, v => v + ' m'); lega('dec', v => { o.dec = v; s(); }, v => it(v, 2) + ' g'); lega('h', v => { o.h = v; s(); }, v => Math.round(v * 1000) + ' mm'); lega('fondo', v => { o.fondo = v; s(); }); lega('carico', v => { o.carico = v; cambiaReg(); }); lega('passeggero', v => { o.passeggero = +v; cambiaReg(); }); lega('pilota', v => { o.pilota = v; cambiaReg(); }, v => v + ' kg'); lega('voce', v => { S.voce = v; });
@@ -121,10 +141,13 @@ $('#msg button').onclick = () => $('#msg').hidden = true;
 /* ---------- misure ---------- */
 function aggiornaMisure() {
   if (!$('#m-peso-0') || !mod) return; const f = posaFerma(), b = mod.banco(f), n = auto() ? 4 : 2; rifMis = b;
-  for (const q of GRANDEZZE[S.v]) for (let i = 0; i < (q.unico ? 1 : n); i++) { const e = $(`#m-${q.id}-${i}`), no = q.ant && i > 1, v = no ? 0 : q.val(b, i), ok = no || !q.norma ? null : q.norma(v, i); e.textContent = no ? '–' : num(v, q.u); e.className = ok == null ? '' : ok ? 'ok' : 'ko'; }
+  for (const q of GRANDEZZE[S.v]) for (let i = 0; i < (q.unico ? 1 : n); i++) { const e = $(`#m-${q.id}-${i}`), no = q.ant && i > 1, v = no ? 0 : q.val(b, i), ok = no || !q.norma ? null : q.norma(v, i, reg()); e.textContent = no ? '–' : num(v, q.u); e.className = ok == null ? '' : ok ? 'ok' : 'ko'; }
   for (let i = 0; i < n; i++) $('#m-peso-' + i).textContent = Math.round(auto() ? b[i].carico : b.carichi[i]) + ' kg';
-  const q = GRANDEZZE[S.v].find(x => x.id === S.g[S.v]), p = S.prima, e = $('#pd'); if (e) e.textContent = (p ? 'Prima: ' + (q.n || [0]).map(i => num(q.val(p, i), q.u)).join('  ') : '') + (mosso() ? (p ? '. ' : '') + 'Valori nella posizione spostata, non in quella di marcia.' : '');
-  if (auto()) for (const k of ['campanatura', 'convergenza', 'incidenza']) { const o = $(`#${k}-o`); if (o) { const v = b[S.ruota][k], d = GRANDEZZE.auto.find(x => x.id === k); o.value = num(v, '°'); o.className = d.norma(v, S.ruota) ? 'ok' : 'ko'; } }
+  const q = GRANDEZZE[S.v].find(x => x.id === S.g[S.v]), p = S.prima, e = $('#pd');
+  // evidenzia l'effetto che vale con i valori di adesso
+  const lato = (v, t) => !t ? 0 : v > t[1] + .005 ? 1 : v < t[0] - .005 ? -1 : 0, ig = q.unico ? 0 : q.ant ? S.ruota % 2 : S.ruota;
+  $$('.eff').forEach(d => { const k = d.dataset.e; if (k === 'g') { const t = centro(q.id, ig, reg(), S.v); accendi(d, lato(q.val(b, ig), t)); } else if (REGISTRI[k] && S.caso) accendi(d, 0); else if (REGISTRI[k]) { const v = +$('#' + k).value, z = REGISTRI[k][2]; accendi(d, Math.abs(v - z) < 1e-6 ? 0 : Math.sign(v - z)); } else accendi(d, lato(b[S.ruota][k], centro(k, S.ruota, reg(), 'auto'))); }); if (e) e.textContent = (p ? 'Prima: ' + (q.n || [0]).map(i => num(q.val(p, i), q.u)).join('  ') : '') + (mosso() ? (p ? '. ' : '') + 'Valori nella posizione spostata, non in quella di marcia.' : '');
+  if (auto()) for (const k of ['campanatura', 'convergenza', 'incidenza']) { const o = $(`#${k}-o`); if (o) { const v = b[S.ruota][k], d = GRANDEZZE.auto.find(x => x.id === k); o.value = num(v, '°'); o.className = d.norma(v, S.ruota, reg()) ? 'ok' : 'ko'; } }
 }
 
 /* ---------- viste, telecamere, lettore ---------- */
@@ -151,14 +174,14 @@ const mescola = (a, b, k) => { const o = { ...a }; for (const q in a) { const x 
 const fotogramma = (r, t) => { const i = clamp(t * 100, 0, r.fr.length - 1.001), n = i | 0; return mescola(r.fr[n], r.fr[n + 1], i - n); };
 function posaOfficina(vp) {
   const f = posaFerma(), v = scena.v3d, id = S.g[S.v], q = GRANDEZZE[S.v].find(x => x.id === id); v.g.position.set(0, 0, 0); v.g.rotation.set(0, 0, 0); scena.strada.scia(0, null); scena.strada.scia(1, null); let ok, val, i = q.unico ? 0 : S.ruota;
-  if (auto()) { const P = v.posa(disegno(), f, S.man.st * D, 0, mod.zg); scena.ang.vuoto(); scena.ang.auto(id, i, P, v.scocca); val = q.val(rifMis, i); ok = q.norma?.(val, i); scena.piastre.forEach((p, k) => p.position.set(P[k].impronta[0], .004, P[k].impronta[2])); scena.carichi(P.map((p, k) => V(p.impronta[0] + (k % 2 ? -.34 : .34), .01, p.impronta[2])), S.vista === 'banco' ? mod.fermo.Fz : null, .0014); }
-  else { const sf = reg().sfilamento / 1000; v.sag = id === 'sagStatico' ? rifMis.sagStatico : f.p.map(p => p * 1000); v.posa({ ...f, y: f.y - sf * .45, th: f.th + sf / 1.41 }, { la: S.man.la * D, st: S.man.st * D, zg: mod.zg, pilota: S.vista === 'intero' && id !== 'sagStatico', sf: reg().sfilamento }); v.hg = mod.h + f.y; v.zgw = mod.zg; scena.ang.vuoto(); if (Math.abs(S.man.la) < 1) scena.ang.moto(id, i, v); val = q.val(rifMis, i); ok = q.norma?.(val, i); scena.carichi([V(-.42, .01, .71), V(-.42, .01, -.70)], S.vista === 'banco' ? mod.fermo.Fz : null, .0022); }
+  if (auto()) { const P = v.posa(disegno(), f, S.man.st * D, 0, mod.zg); scena.ang.vuoto(); scena.ang.auto(id, i, P, v.scocca); val = q.val(rifMis, i); ok = q.norma?.(val, i, reg()); scena.piastre.forEach((p, k) => p.position.set(P[k].impronta[0], .004, P[k].impronta[2])); scena.carichi(P.map((p, k) => V(p.impronta[0] + (k % 2 ? -.34 : .34), .01, p.impronta[2])), S.vista === 'banco' ? mod.fermo.Fz : null, .0014); }
+  else { const sf = reg().sfilamento / 1000; v.sag = id === 'sagStatico' ? rifMis.sagStatico : f.p.map(p => p * 1000); v.posa({ ...f, y: f.y - sf * .45, th: f.th + sf / 1.41 }, { la: S.man.la * D, st: S.man.st * D, mod, zg: mod.zg, pilota: S.vista === 'intero' && id !== 'sagStatico', sf: reg().sfilamento }); v.hg = mod.h + f.y; v.zgw = mod.zg; scena.ang.vuoto(); if (Math.abs(S.man.la) < 1) scena.ang.moto(id, i, v); val = q.val(rifMis, i); ok = q.norma?.(val, i, reg()); scena.carichi([V(-.42, .01, .71), V(-.42, .01, -.70)], S.vista === 'banco' ? mod.fermo.Fz : null, .0022); }
   scena.ang.colore(ok); scena.dopo = () => { if (scena.ang.punto) scena.etichetta('g', scena.ang.punto, `${q.it} ${num(val, q.u)}${S.ex > 1 ? '  (disegno ×' + S.ex + ')' : ''}`, ok == null ? '' : ok ? 'ok' : 'ko', vp); if (S.vista === 'banco') etCarichi(mod.fermo.Fz, 'b', vp); };
 }
 const etCarichi = (Fz, k, vp) => Fz.forEach((F, i) => scena.etichetta(k + i, scena.fr[i].top, Math.round(F / G) + ' kg', 'kg', vp));
 const posaStrada = (r, k) => vp => {
   const f = fotogramma(r, S.t), v = scena.v3d, i = Math.min(r.fr.length - 1, Math.round(S.t * 100)), giro = f.dist / (auto() ? AUTO.raggio : MOTO.raggio[1]); v.g.position.set(f.X, 0, f.Z); v.g.rotation.set(0, f.psi, 0); let P;
-  if (auto()) { const p = v.posa(r.a.ang, f, f.d, giro, r.a.zg); P = p.map((q, j) => V(q.impronta[0] + (j % 2 ? -.3 : .3), .02, q.impronta[2])); } else { v.posa(f, { la: f.la, st: f.d, giro, zg: r.a.zg, sf: r.a.reg.sfilamento, testa: scena.camS !== 'guida' }); P = [V(-.3, .02, .71), V(-.3, .02, -.70)]; }
+  if (auto()) { const p = v.posa(r.a, f, f.d, giro, r.a.zg); P = p.map((q, j) => V(q.impronta[0] + (j % 2 ? -.3 : .3), .02, q.impronta[2])); } else { v.posa(f, { mod: r.a, la: f.la, st: f.d, giro, zg: r.a.zg, sf: r.a.reg.sfilamento, testa: scena.camS !== 'guida' }); P = [V(-.3, .02, .71), V(-.3, .02, -.70)]; }
   v.g.updateMatrixWorld(true); P.forEach(p => p.applyMatrix4(v.g.matrixWorld)); const gui = scena.camS === 'guida'; scena.ang.vuoto(); scena.carichi(P, gui ? null : f.Fz, auto() ? .0014 : .0022); scena.strada.scia(0, r, i); scena.strada.scia(1, null); scena.telecamera(f, S.v); scena.dopo = () => { if (!gui) etCarichi(f.Fz, 's' + k, vp); };
 };
 let ultimo = performance.now(), tg = 0;

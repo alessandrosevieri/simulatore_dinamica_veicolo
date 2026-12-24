@@ -4,9 +4,10 @@ Simulatore didattico 3D per capire come si muovono auto e moto, come lavorano le
 
 ## Che cosa contiene questa versione
 
-- **Auto**: McPherson davanti, quadrilateri con bracci disuguali dietro.
-- **Moto**: forcella rovesciata, monoammortizzatore con leveraggio progressivo.
-- **Angoli e misure** disegnati sul modello, con valore, segno ed effetto. Per campanatura, convergenza e incidenza c'è un cursore che esagera il disegno.
+- **Auto**: McPherson davanti; dietro si scelgono dieci tipi: quadrilateri con bracci disuguali o uguali, multilink, bracci longitudinali, bracci obliqui, ponte torcente, ponte rigido con balestre o con molle, De Dion, push-rod.
+- **Moto**: sette avantreni (forcella rovesciata, tradizionale, a parallelogramma, Earles, Telelever, Hossack, sterzo nel mozzo) e cinque retrotreni (leveraggio, doppio ammortizzatore, cantilever, monobraccio, cardano).
+- Il tipo scelto cambia misure, modello 3D e prova su strada.
+- **Angoli e misure** disegnati sul modello, con valore e segno. Accanto a ogni voce e a ogni cursore c'è scritto che cosa succede se aumenta e se diminuisce. Per campanatura, convergenza e incidenza c'è un cursore che esagera il disegno.
 - **Tre prove**: rettilineo e frenata, curva, dosso. Rallentatore, pausa, ripetizione, cinque telecamere, grafici e confronto affiancato.
 - **Esplora**: regolazioni libere. **Guidata**: quattro clienti con un difetto da trovare.
 
@@ -25,6 +26,7 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 
 - Bracci, boccole e telai sono rigidi; non c'è aerodinamica; i freni non bloccano le ruote.
 - Moto: niente effetto giroscopico né tiro catena. Sbacchettamento (wobble) e serpeggiamento (weave) non sono simulati.
+- Tipi di sospensione: la massa di un ponte rigido è divisa tra le due ruote; la barra di torsione del ponte torcente è quella dell'auto di serie; il cardano non modifica l'assetto in accelerazione.
 - Il consumo delle gomme è una stima indicativa.
 - Tutti i valori sono didattici: vanno controllati dai docenti di laboratorio.
 
@@ -33,6 +35,7 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 - `js/dati.js`: misure, masse, rigidezze, tolleranze
 - `js/casi.js`: testi e valori dei casi
 - `js/grandezze.js`: spiegazioni di angoli e misure
+- `js/tipi.js`: pregi e limiti dei tipi di sospensione
 - `js/esiti.js`: frasi che descrivono le prove
 
 Gli altri: `js/fisica/` calcoli, `js/grafica/` modelli e scena, `js/officina/` carrozzeria e officina copiate dal Banco diagnosi officina, `js/app.js` interfaccia, `js/vendor/` Three.js (licenza MIT).

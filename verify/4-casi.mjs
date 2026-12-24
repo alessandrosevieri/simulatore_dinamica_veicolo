@@ -1,5 +1,5 @@
 import { CASI } from '../js/casi.js'; import { Auto, provaAuto, regolazioniAuto } from '../js/fisica/auto.js'; import { Moto, provaMoto, regolazioniMoto } from '../js/fisica/moto.js'; import { ok, sez, fine } from './base.mjs';
-const mix = (a, b, k) => Array.isArray(a) ? a.map((x, i) => mix(x, b[i], k)) : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(q => [q, mix(a[q], b[q], k)])) : a + (b - a) * k;
+const mix = (a, b, k) => typeof a === 'string' ? a : Array.isArray(a) ? a.map((x, i) => mix(x, b[i], k)) : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(q => [q, mix(a[q], b[q], k)])) : a + (b - a) * k;
 const segno = { a1: e => Math.abs(e.devRett), a2: e => e.emax[2], m1: e => 90 - e.limite, m2: e => e.impacco };
 for (const c of CASI) { sez(c.id + ' ' + c.causa); const auto = c.veicolo === 'auto', nuovo = auto ? regolazioniAuto : regolazioniMoto, g = nuovo(); c.guasto(g); const buono = nuovo(); if (c.id === 'm1') buono.precarico = [15 + 8, 13 + 10];
   const r = [0, .5, 1].map(k => { const q = mix(g, buono, k), p = c.pilota, e = (auto ? provaAuto : provaMoto)(c.prova.tipo, q, { ...c.prova.opz, ...(p ? { pilota: p } : {}) }).esito, b = (auto ? new Auto(q) : new Moto(q, { pilota: p })).banco(); return { v: segno[c.id](e), rip: c.riparato(b, q), e, b }; });

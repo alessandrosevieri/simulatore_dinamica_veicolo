@@ -13,3 +13,11 @@ export function disegnaGrafico(c, leg, runs, voce, t) {
   const n = multi ? (v === 'auto' ? ['Ant. sinistra', 'Ant. destra', 'Post. sinistra', 'Post. destra'] : ['Anteriore', 'Posteriore']) : [], h = n.map((x, j) => `<span><i style="background:${COL[j]}"></i>${x}</span>`).join('') + (runs[1] ? '<span>Tratteggio: prova salvata</span>' : ''); if (leg.innerHTML !== h && leg.h !== h) { leg.innerHTML = h; leg.h = h; }
 }
 const passo = x => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+
+/** curve di una sospensione: serie = [{y: [...], tratteggio, col}], xs in mm */
+export function disegnaCurve(c, xs, serie, tx) {
+  const W = c.clientWidth, H = c.clientHeight; if (!W) return; const k = Math.min(2, devicePixelRatio || 1); c.width = W * k; c.height = H * k; const g = c.getContext('2d'); g.scale(k, k); let lo = Math.min(...serie.flatMap(s => s.y)), hi = Math.max(...serie.flatMap(s => s.y)); if (hi - lo < .6) { const m = (hi + lo) / 2; lo = m - .3; hi = m + .3; } const m = (hi - lo) * .1; lo -= m; hi += m;
+  const X = x => 38 + (x - xs[0]) / (xs.at(-1) - xs[0]) * (W - 48), Y = y => 6 + (hi - y) / (hi - lo) * (H - 36), st = passo((hi - lo) / 4); g.font = '10.5px ui-monospace,monospace'; g.fillStyle = '#9fb3ae'; g.strokeStyle = 'rgba(116,220,198,.16)'; g.textAlign = 'right'; for (let y = Math.ceil(lo / st) * st; y < hi; y += st) { g.beginPath(); g.moveTo(38, Y(y)); g.lineTo(W - 10, Y(y)); g.stroke(); g.fillText(+y.toFixed(2) + '', 34, Y(y) + 3.5); }
+  g.textAlign = 'center'; for (let x = Math.ceil(xs[0] / 25) * 25; x <= xs.at(-1); x += 25) g.fillText(x, X(x), H - 17); g.fillText(tx, W / 2 + 10, H - 4); if (xs[0] < 0) { g.beginPath(); g.moveTo(X(0), 6); g.lineTo(X(0), H - 30); g.stroke(); }
+  for (const s of serie) { g.strokeStyle = s.col; g.setLineDash(s.tratteggio ? [4, 4] : []); g.lineWidth = s.tratteggio ? 1.3 : 2; g.beginPath(); s.y.forEach((y, i) => i ? g.lineTo(X(xs[i]), Y(y)) : g.moveTo(X(xs[i]), Y(y))); g.stroke(); }
+}

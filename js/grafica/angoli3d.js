@@ -31,7 +31,7 @@ export class Angoli3D {
     else if (id === 'spinta') { const h = q => { const n = d(P[q].n), s = q % 2 ? -1 : 1; return V(-s * n.z, 0, s * n.x); }, a = h(2).add(h(3)); this.arco(V(0, .02, W.z), V(0, 0, 1), a, 2.2); }
   }
   moto(id, i, m) {
-    const S = m.telaio, w = q => v3(q).applyMatrix4(S.matrixWorld), UP = V(0, 1, 0), x = .22, side = v => { v.x = x; return v; }, W = [w(m.ra.position.toArray()), w(m.rp.position.toArray())], A = v3(m.su(1)).sub(v3(m.su(0))).transformDirection(S.matrixWorld), O = w(m.su(0));
+    const S = m.telaio, w = q => v3(q).applyMatrix4(S.matrixWorld), UP = V(0, 1, 0), x = .22, side = v => { v.x = x; return v; }, W = [w(m.ra.position.toArray()), w(m.rp.position.toArray())], A = v3(m.qa.A).transformDirection(S.matrixWorld), O = w(m.qa.O);
     if (id === 'cannotto' || id === 'avancorsa') { const t = -O.y / A.y, g = side(O.clone().addScaledVector(A, t)); if (id === 'cannotto') { this.arco(side(O.clone().addScaledVector(A, .12)), UP, A, .62); this.linea(this.quota, g, side(O.clone())); } else { const c = side(W[0].clone()); c.y = g.y = .006; this.misura(g, c); this.linea(this.asse, g, side(O.clone().addScaledVector(A, .7))); } }
     else if (id === 'interasse') this.misura(side(W[1].clone()), side(W[0].clone()));
     else if (id === 'forcellone') { const p = side(w([0, .42, -.10])); this.arco(p, V(0, 0, -1), side(W[1].clone()).sub(p), .62); }

@@ -15,7 +15,7 @@ const mir = (p, s) => [p[0] * s, p[1], p[2]];
 const UP = [0, 1, 0];
 
 /** asse di rotazione della ruota, verso l'esterno, da campanatura e convergenza */
-function asseRuota(s, camber, toe) {
+export function asseRuota(s, camber, toe) {
   const c = camber * D, t = toe * D;
   return [s * Math.cos(c) * Math.cos(t), -Math.sin(c), Math.cos(c) * Math.sin(t)];
 }

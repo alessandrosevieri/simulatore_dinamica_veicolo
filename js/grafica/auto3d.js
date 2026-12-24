@@ -2,16 +2,18 @@
 import * as THREE from 'three';
 import { AUTO } from '../dati.js';
 import { add, sub, mul, unit, cross, dot, lerp, rot, dist } from '../fisica/vettori.js';
+import { Asse } from '../fisica/tipi-auto.js';
 import { cremagliera } from '../fisica/cinematica.js';
 import { buildCar, wheel } from '../officina/car3d.js';
+import { Pezzi } from './pezzi3d.js';
 import { M, C, V, mesh, asta, tra, sfera, metti, scatola, Molla, orienta } from './parti.js';
 
 const L2 = AUTO.passo / 2;
 class Ruota3D {
   constructor(i, p) {
-    this.i = i; this.s = i % 2 ? -1 : 1; this.ant = i < 2; const g = this.g = new THREE.Group(); p.add(g);
+    this.i = i; this.s = i % 2 ? -1 : 1; this.ant = i < 2; const g0 = this.g = new THREE.Group(); p.add(g0); const g = this.fisse = new THREE.Group(); g0.add(g);
     // ruota e parti solidali al montante
-    this.mozzo = new THREE.Group(); g.add(this.mozzo); const w = this.ruota = new THREE.Group(); this.mozzo.add(w);
+    this.mozzo = new THREE.Group(); g0.add(this.mozzo); if (i > 1) this.pz = new Pezzi(g0); const w = this.ruota = new THREE.Group(); this.mozzo.add(w);
     const r = wheel(1, 0, w, true); r.parent.position.set(0, 0, 0); w.scale.setScalar(.1);
     const X = (R, h, m, x, q = w, seg = 40) => { const o = mesh(new THREE.CylinderGeometry(R, R, h, seg).rotateZ(Math.PI / 2), m, q); o.position.x = x; return o; };
     X(1.38, .2, C.disco, .1, w, 56); X(.62, .5, C.montante, .25);
@@ -29,7 +31,7 @@ class Ruota3D {
   }
   /** p = posizione dalla cinematica */
   posa(p, giro = 0) {
-    const { s } = this, u = unit(sub([0, 1, 0], mul(p.n, p.n[1]))), z = cross(p.n, u); orienta(this.mozzo, p.n, u, z, p.W); this.ruota.rotation.x = s * giro;
+    const { s } = this, u = unit(sub([0, 1, 0], mul(p.n, p.n[1]))), z = cross(p.n, u); orienta(this.mozzo, p.n, u, z, p.W); this.ruota.rotation.x = s * giro; if (this.pz) { const e = !!p.pezzi && !p.base; this.pz.mostra(e); this.fisse.visible = !e; if (e) { this.pz.posa(p.pezzi); return; } }
     const [A, B] = p.A, N = add(p.W, mul(p.n, -.05));
     tra(this.b1, A, p.C); tra(this.b2, B, p.C); [A, B].forEach((q, i) => metti(this.boc[i], q)); const tq = this.ant ? .4 : .684; tra(this.traversa, lerp(A, p.C, tq), lerp(B, p.C, tq));
     [p.C, p.P, p.Q].forEach((q, i) => metti(this.snodi[i], q)); tra(this.m1, N, p.C); tra(this.m3, N, p.P); tra(this.tir, p.Q, p.P); tra(this.dado, lerp(p.Q, p.P, .72), lerp(p.Q, p.P, .84));
@@ -55,7 +57,9 @@ export class Auto3D {
     this.g = new THREE.Group(); this.scocca = new THREE.Group(); this.g.add(this.scocca);
     this.r = [0, 1, 2, 3].map(i => new Ruota3D(i, this.scocca));
     this.telaietto = new THREE.Group(); this.scocca.add(this.telaietto); this.crem = asta(.013, C.stelo, this.telaietto); this.scat = asta(.026, C.montante, this.telaietto); this.barre = [asta(.0105, C.barra, this.telaietto), asta(.0095, C.barra, this.telaietto)];
-    this.fatto = false; this.carrozzeria();
+    this.fatto = false; this.telP = new THREE.Group(); this.telaietto.add(this.telP); this.telP.add(this.barre[1]);
+    // pianale posteriore: gli attacchi dei vari tipi si appoggiano qui
+    this.pian = new THREE.Group(); this.telaietto.add(this.pian); const pl = scatola(1.3, .02, 1.5, new THREE.MeshStandardMaterial({ color: 0x8b949a, transparent: true, opacity: .22, depthWrite: false }), this.pian); pl.position.set(0, .73, -1.22); pl.castShadow = false; this.pali = Array.from({ length: 16 }, () => asta(.012, C.telaio, this.pian)); this.carrozzeria();
   }
   carrozzeria() {
     const c = buildCar(); this.cor = c; for (const [w] of c.wheels) w.parent.removeFromParent(); c.bay.removeFromParent(); const b = this.body = new THREE.Group(); b.add(c.group); b.scale.setScalar(.1); b.position.set(0, .35, 1.40); this.scocca.add(b);
@@ -64,18 +68,19 @@ export class Auto3D {
   /** 'piena' | 'trasparente' | 'nascosta' */
   corpo(m) { if (m === this.modo) return; this.modo = m; this.body.visible = m !== 'nascosta'; for (const [o, mat, p] of this.mm) { o.material = m === 'trasparente' ? this.ghost : mat; o.visible = m !== 'trasparente' || p; o.castShadow = m === 'piena'; } }
   /** @param ang quattro Angolo (cinematica) @param f stato {y, th, ph, e} @param st sterzo rad @param giro rotazione ruote @param zg baricentro */
-  posa(ang, f, st = 0, giro = 0, zg = AUTO.baricentro.z) {
+  posa(mod, f, st = 0, giro = 0, zg = AUTO.baricentro.z) {
     const S = this.scocca; S.matrixAutoUpdate = true; S.rotation.set(f.th, 0, f.ph, 'XYZ'); const o = V(0, 0, -zg).applyEuler(S.rotation); S.position.set(o.x, f.y + o.y, zg + o.z);
-    const c = st ? cremagliera(ang[0], ang[1], st, f.e[0], f.e[1]) : 0, P = this.p = ang.map((a, i) => { const p = a.risolvi(f.e[i], i < 2 ? c : 0); p.A = a.A; return p; });
-    if (!this.fatto) { this.fatto = true; ang.forEach((a, i) => { this.r[i].barra(a.risolvi(0)); }); this.costruisciTelaio(ang); }
-    P.forEach((p, i) => this.r[i].posa(p, giro)); tra(this.crem, P[1].Q, P[0].Q); [[0, 1], [2, 3]].forEach(([a, b], i) => tra(this.barre[i], this.r[b].fine, this.r[a].fine));
+    const ang = mod.ang, base = mod.asse.tipo === 'quadrilateri', c = st ? cremagliera(ang[0], ang[1], st, f.e[0], f.e[1]) : 0, P = this.p = mod.pose(f.e, c); P[2].base = P[3].base = base;
+    if (!this.fatto) { this.fatto = true; const q = [...ang, ...new Asse('quadrilateri', [AUTO.nominali.post, AUTO.nominali.post]).risolvi(0, 0).map(p => p.angolo)]; q.forEach((a, i) => this.r[i].barra(a.risolvi(0))); this.costruisciTelaio(q); }
+    this.telP.visible = base; this.pian.visible = !base; if (!base) { const at = P.slice(2).flatMap(p => p.pezzi).filter(p => p[0] === 'attacco' || p[0] === 'duomo').map(p => p[1]); this.pali.forEach((o, i) => { o.visible = i < at.length && at[i][1] < .72; if (o.visible) tra(o, at[i], [at[i][0], .73, at[i][2]]); }); }
+    P.forEach((p, i) => this.r[i].posa(p, giro)); tra(this.crem, P[1].Q, P[0].Q); [[0, 1], [2, 3]].forEach(([a, b], i) => (i === 0 || base) && tra(this.barre[i], this.r[b].fine, this.r[a].fine));
     if (this.cor.cabinIn.sw) this.cor.cabinIn.sw.rotation.z = st * 15; this.g.updateMatrixWorld(true); return P;
   }
   costruisciTelaio(ang) {
-    const t = this.telaietto, tubo = (a, b, r = .022) => tra(asta(r, C.telaio, t), a, b), cul = q => { const o = scatola(.05, .062, .075, C.telaio, t); o.position.set(q[0] - Math.sign(q[0]) * .032, q[1], q[2]); };
-    for (const k of [0, 2]) { const a = ang[k], b = ang[k + 1], n = q => [q[0] - Math.sign(q[0]) * .045, q[1], q[2]]; for (let j = 0; j < 2; j++) { cul(a.A[j]); cul(b.A[j]); tubo(n(b.A[j]), n(a.A[j])); } tubo(n(a.A[0]), n(a.A[1])); tubo(n(b.A[0]), n(b.A[1])); if (a.B) { for (const q of [a, b]) { q.B.forEach(cul); tubo(n(q.B[0]), n(q.B[1])); q.B.forEach((p, j) => tubo(n(p), n(q.A[j]))); } } }
+    let t = this.telaietto; const tubo = (a, b, r = .022) => tra(asta(r, C.telaio, t), a, b), cul = q => { const o = scatola(.05, .062, .075, C.telaio, t); o.position.set(q[0] - Math.sign(q[0]) * .032, q[1], q[2]); };
+    for (const k of [0, 2]) { t = k ? this.telP : this.telaietto; const a = ang[k], b = ang[k + 1], n = q => [q[0] - Math.sign(q[0]) * .045, q[1], q[2]]; for (let j = 0; j < 2; j++) { cul(a.A[j]); cul(b.A[j]); tubo(n(b.A[j]), n(a.A[j])); } tubo(n(a.A[0]), n(a.A[1])); tubo(n(b.A[0]), n(b.A[1])); if (a.B) { for (const q of [a, b]) { q.B.forEach(cul); tubo(n(q.B[0]), n(q.B[1])); q.B.forEach((p, j) => tubo(n(p), n(q.A[j]))); } } }
     const Q = ang[0].Q0; tra(this.scat, [-Q[0] + .07, Q[1], Q[2]], [Q[0] - .07, Q[1], Q[2]]); for (const s of [-1, 1]) { const q = ang[2].Q0, o = scatola(.05, .07, .05, C.telaio, t); o.position.set(s * (q[0] - .03), q[1], q[2]); tubo([s * (q[0] - .045), q[1], q[2]], [s * .255, .197, -1.44], .014); const c = scatola(.05, .05, .05, C.telaio, t); c.position.set(s * (Q[0] - .1), Q[1] - .03, Q[2]); }
   }
   /** mostra solo un angolo, per la vista al banco */
-  isola(i) { this.r.forEach((r, k) => r.g.visible = i == null || k === i); }
+  isola(i) { this.r.forEach((r, k) => r.g.visible = i == null || k === i || (i > 1 && k > 1)); }
 }
