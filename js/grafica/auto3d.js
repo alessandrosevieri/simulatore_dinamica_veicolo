@@ -59,18 +59,26 @@ export class Auto3D {
     this.telaietto = new THREE.Group(); this.scocca.add(this.telaietto); this.crem = asta(.013, C.stelo, this.telaietto); this.scat = asta(.026, C.montante, this.telaietto); this.barre = [asta(.0105, C.barra, this.telaietto), asta(.0095, C.barra, this.telaietto)];
     this.fatto = false; this.telP = new THREE.Group(); this.telaietto.add(this.telP); this.telP.add(this.barre[1]);
     // pianale posteriore: gli attacchi dei vari tipi si appoggiano qui
-    this.pian = new THREE.Group(); this.telaietto.add(this.pian); const pl = scatola(1.3, .02, 1.5, new THREE.MeshStandardMaterial({ color: 0x8b949a, transparent: true, opacity: .22, depthWrite: false }), this.pian); pl.position.set(0, .73, -1.22); pl.castShadow = false; this.pali = Array.from({ length: 16 }, () => asta(.012, C.telaio, this.pian)); this.carrozzeria();
+    this.pian = new THREE.Group(); this.telaietto.add(this.pian); const pl = scatola(1.3, .02, 1.5, new THREE.MeshStandardMaterial({ color: 0x8b949a, transparent: true, opacity: .22, depthWrite: false }), this.pian); pl.position.set(0, .73, -1.22); pl.castShadow = false; this.carichi3d(); this.pali = Array.from({ length: 16 }, () => asta(.012, C.telaio, this.pian)); this.carrozzeria();
   }
   carrozzeria() {
     const c = buildCar(); this.cor = c; for (const [w] of c.wheels) w.parent.removeFromParent(); c.bay.removeFromParent(); const b = this.body = new THREE.Group(); b.add(c.group); b.scale.setScalar(.1); b.position.set(0, .35, 1.40); this.scocca.add(b);
     this.ghost = new THREE.MeshPhysicalMaterial({ color: 0x9fc0da, transparent: true, opacity: .10, roughness: .15, depthWrite: false, side: THREE.DoubleSide }); this.mm = []; b.traverse(o => { if (o.isMesh) this.mm.push([o, o.material, o.material === M.paint || o.material.isMeshPhysicalMaterial]); }); this.modo = '';
+  }
+  /** persone e bagagli semitrasparenti, dove la simulazione mette il loro peso */
+  carichi3d() {
+    const m = new THREE.MeshStandardMaterial({ color: 0xd9b06a, transparent: true, opacity: .42, roughness: .7, depthWrite: false }), nuovo = () => { const g = new THREE.Group(); this.scocca.add(g); return g; }, sc = (g, w, h, d, p) => { const o = scatola(w, h, d, m, g); o.position.set(...p); o.castShadow = false; };
+    const pe = nuovo(); for (const [x, z] of [[-.35, -.13], [-.35, -1.02], [.35, -1.02]]) { const b = mesh(new THREE.CapsuleGeometry(.14, .34, 6, 18), m, pe); b.position.set(x, .84, z); b.rotation.x = -.2; const t = sfera(.105, m, pe); t.position.set(x, 1.22, z - .06); for (const s of [-1, 1]) tra(asta(.07, m, pe, .05), [x + s * .09, .62, z + .05], [x + s * .11, .66, z + .42]); }
+    const ba = nuovo(); sc(ba, .62, .36, .30, [.02, .72, -1.50]); sc(ba, .40, .24, .28, [.28, 1.02, -1.52]); sc(ba, .30, .30, .28, [-.28, 1.05, -1.52]);
+    const te = nuovo(); sc(te, .95, .30, 1.15, [0, 1.70, -.55]); for (const z of [-.2, -.9]) sc(te, 1.12, .03, .05, [0, 1.54, z]);
+    this.car = { passeggeri: pe, bagagliaio: ba, tetto: te }; for (const g of Object.values(this.car)) g.traverse(o => { o.castShadow = false; });
   }
   /** 'piena' | 'trasparente' | 'nascosta' */
   corpo(m) { if (m === this.modo) return; this.modo = m; this.body.visible = m !== 'nascosta'; for (const [o, mat, p] of this.mm) { o.material = m === 'trasparente' ? this.ghost : mat; o.visible = m !== 'trasparente' || p; o.castShadow = m === 'piena'; } }
   /** @param ang quattro Angolo (cinematica) @param f stato {y, th, ph, e} @param st sterzo rad @param giro rotazione ruote @param zg baricentro */
   posa(mod, f, st = 0, giro = 0, zg = AUTO.baricentro.z) {
     const S = this.scocca; S.matrixAutoUpdate = true; S.rotation.set(f.th, 0, f.ph, 'XYZ'); const o = V(0, 0, -zg).applyEuler(S.rotation); S.position.set(o.x, f.y + o.y, zg + o.z);
-    const ang = mod.ang, base = mod.asse.tipo === 'quadrilateri', c = st ? cremagliera(ang[0], ang[1], st, f.e[0], f.e[1]) : 0, P = this.p = mod.pose(f.e, c); P[2].base = P[3].base = base;
+    const ang = mod.ang, base = mod.asse.tipo === 'quadrilateri', c = st ? cremagliera(ang[0], ang[1], st, f.e[0], f.e[1]) : 0, P = this.p = mod.pose(f.e, c); P[2].base = P[3].base = base; for (const k in this.car) this.car[k].visible = mod.carico === k;
     if (!this.fatto) { this.fatto = true; const q = [...ang, ...new Asse('quadrilateri', [AUTO.nominali.post, AUTO.nominali.post]).risolvi(0, 0).map(p => p.angolo)]; q.forEach((a, i) => this.r[i].barra(a.risolvi(0))); this.costruisciTelaio(q); }
     this.telP.visible = base; this.pian.visible = !base; if (!base) { const at = P.slice(2).flatMap(p => p.pezzi).filter(p => p[0] === 'attacco' || p[0] === 'duomo').map(p => p[1]); this.pali.forEach((o, i) => { o.visible = i < at.length && at[i][1] < .72; if (o.visible) tra(o, at[i], [at[i][0], .73, at[i][2]]); }); }
     P.forEach((p, i) => this.r[i].posa(p, giro)); tra(this.crem, P[1].Q, P[0].Q); [[0, 1], [2, 3]].forEach(([a, b], i) => (i === 0 || base) && tra(this.barre[i], this.r[b].fine, this.r[a].fine));

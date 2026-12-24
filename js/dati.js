@@ -49,7 +49,7 @@ export const MOTO = {
   tampone: 160000, gomma: { rigidezza: 160000, smorz: 250, mu: 1.1 },
   vento: { y: .78, area: .75, cy: 1.1 }, pignone: [.405, -.045, .033], corona_: .095,   // pignone: y, z, raggio; raggio della corona
   pedana: [.28, .300, -.16],                       // primo punto che tocca terra in piega
-  tolleranze: { sagPilota: [28, 42], sagStatico: [8, 25], cannotto: [23.5, 25.5], avancorsa: [94, 112], giri: [1, 2] }
+  tolleranze: { sagPilota: [28, 42], sagStatico: [8, 25], cannotto: [23.9, 25.3], avancorsa: [99, 109], giri: [1, 2] }
 };
 
 export const FONDI = {

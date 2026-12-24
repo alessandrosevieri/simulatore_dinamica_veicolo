@@ -28,7 +28,7 @@ export class Sterzo {
     F[0] += Yf + Yr; F[1] += wb * Yf; F[3] -= tn * Yf;                                                        // gomme
     const Tp = -(this.tp[0] * Yf), Tr = -(this.tp[1] * Yr); F[1] += Tp + Tr; F[3] += c * Tp;
     // cuscinetti con gioco: dentro il gioco l'ammortizzatore di sterzo e il pilota non lavorano, e l'avantreno flette
-    const cs = (R.ammSterzo + 1.2) * (1 - .8 * R.gioco); F[3] += T - cs * dp - R.stretti * 9 * Math.tanh(dp / .06);
+    const cs = (R.ammSterzo + 1.2) * (1 - .8 * R.gioco); F[3] += T - cs * dp - R.stretti ** 2.6 * 11 * Math.tanh(dp / .06);
     F[3] += this.kp * la;                                                                                    // il pilota raddrizza la moto piano, con poca forza
     const af = c * de - (v + wb * r - tn * dp) / u, ar = -v / u, sat = (y, m) => m * Math.tanh(y / m), Kc = 1 - .25 * R.gioco;
     const Y1 = sat(Kc * this.Cf * af + this.Kf * (la + s * de), 1.1 * this.Zf), Y2 = sat(this.Cr * ar + this.Kr * la, 1.1 * this.Zr);

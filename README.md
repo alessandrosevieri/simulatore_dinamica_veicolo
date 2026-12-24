@@ -8,8 +8,10 @@ Simulatore didattico 3D per capire come si muovono auto e moto, come lavorano le
 - **Moto**: sette avantreni (forcella rovesciata, tradizionale, a parallelogramma, Earles, Telelever, Hossack, sterzo nel mozzo) e cinque retrotreni (leveraggio, doppio ammortizzatore, cantilever, monobraccio, cardano).
 - Il tipo scelto cambia misure, modello 3D e prova su strada.
 - **Angoli e misure** disegnati sul modello, con valore e segno. Accanto a ogni voce e a ogni cursore c'è scritto che cosa succede se aumenta e se diminuisce. Per campanatura, convergenza e incidenza c'è un cursore che esagera il disegno.
-- **Prove su strada**: frenata, accelerazione, curva, slalom, cambio di corsia, dosso, buca, vento laterale; per la moto anche il colpo al manubrio (sbacchettamento e serpeggiamento). Rallentatore, pausa, ripetizione, sei telecamere, grafici, cerchio di aderenza e confronto affiancato.
-- **Esplora**: regolazioni libere. **Guidata**: quattro clienti con un difetto da trovare.
+- **Prove su strada**: frenata, accelerazione, curva, slalom, cambio di corsia, dosso, buca, vento laterale; per la moto anche il colpo al manubrio (sbacchettamento e serpeggiamento). Rallentatore, pausa, ripetizione, sei telecamere, grafici, cerchio di aderenza. Per l'auto e per la moto c'è anche il rettilineo per controllare se va dritta.
+- **Confronto**: le ultime otto prove restano in memoria, numerate. Si scelgono due prove e si guardano affiancate: ogni finestra ha la sua strada, il suo fondo e il suo carico.
+- **Spiegazioni**: sotto ogni comando si legge come si regola in officina, l'effetto diretto e gli effetti indiretti. Quando lo si muove compaiono le altre misure cambiate, calcolate in quel momento.
+- **Esplora**: regolazioni libere. **Guidata**: 23 clienti con un difetto da trovare, 12 per l'auto e 11 per la moto.
 
 Non ci sono ancora la modalità Verifica con punteggio e l'area docente.
 
@@ -36,6 +38,7 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 - `js/dati.js`: misure, masse, rigidezze, tolleranze
 - `js/casi.js`: testi e valori dei casi
 - `js/grandezze.js`: spiegazioni di angoli e misure
+- `js/variabili.js`: come si regola ogni variabile e che cosa comporta
 - `js/tipi.js`: pregi e limiti dei tipi di sospensione
 - `js/esiti.js`: frasi che descrivono le prove
 
