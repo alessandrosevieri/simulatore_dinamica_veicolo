@@ -151,3 +151,31 @@ export const CASI = [
 export const casiDi = v => CASI.filter(c => c.veicolo === v);
 /** misure ancora fuori norma per questo caso */
 export const daSistemare = (c, b, r) => fuoriNorma(b, r, c.veicolo, c.salvo);
+
+// VERIFICA: per ogni caso, "misure" sono quelle che dimostrano il difetto (basta sceglierne una),
+// "cause" sono i quattro casi da cui prendere le risposte sbagliate, "ammesse" le altre regolazioni che servono davvero.
+export const VERIFICA = {
+  a1: { misure: ['convergenza'], cause: ['a4', 'a7', 'a9', 'a11'] },
+  a2: { misure: ['altezza', 'mollaK'], cause: ['a5', 'a10', 'a6', 'a12'] },
+  a3: { misure: ['campanatura'], cause: ['a4', 'a8', 'a11', 'a1'] },
+  a4: { misure: ['incidenza'], cause: ['a1', 'a9', 'a7', 'a3'] },
+  a5: { misure: ['ammort'], cause: ['a2', 'a12', 'a6', 'a7'] },
+  a6: { misure: ['barra'], cause: ['a5', 'a12', 'a2', 'a7'] },
+  a7: { misure: ['boccola'], cause: ['a1', 'a4', 'a9', 'a5'] },
+  a8: { misure: ['spinta', 'convergenza'], cause: ['a1', 'a3', 'a11', 'a4'] },
+  a9: { misure: ['pressione'], cause: ['a4', 'a1', 'a7', 'a5'] },
+  a10: { misure: ['campanatura'], cause: ['a2', 'a8', 'a12', 'a11'], ammesse: ['angoli'] },
+  a11: { misure: ['convergenza'], cause: ['a1', 'a3', 'a10', 'a9'] },
+  a12: { misure: ['ammort'], cause: ['a2', 'a5', 'a6', 'a10'] },
+  m1: { misure: ['sagPilota'], cause: ['m6', 'm3', 'm9', 'm10'] },
+  m2: { misure: ['est'], cause: ['m11', 'm7', 'm1', 'm10'] },
+  m3: { misure: ['cannotto', 'avancorsa'], cause: ['m4', 'm6', 'm5', 'm8'] },
+  m4: { misure: ['gioco'], cause: ['m5', 'm3', 'm8', 'm9'] },
+  m5: { misure: ['stretti'], cause: ['m4', 'm9', 'm8', 'm3'] },
+  m6: { misure: ['mollaK'], cause: ['m7', 'm1', 'm3', 'm10'] },
+  m7: { misure: ['olio'], cause: ['m6', 'm2', 'm10', 'm11'] },
+  m8: { misure: ['allineamento'], cause: ['m9', 'm5', 'm4', 'm3'] },
+  m9: { misure: ['piatto'], cause: ['m5', 'm1', 'm8', 'm3'] },
+  m10: { misure: ['sagPilota'], cause: ['m2', 'm6', 'm7', 'm11'] },
+  m11: { misure: ['attrito'], cause: ['m2', 'm10', 'm7', 'm1'] }
+};

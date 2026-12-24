@@ -2,7 +2,7 @@
 // norma(v, i) restituisce true/false/null (null = nessun giudizio). Testi correggibili da un docente.
 import { AUTO, MOTO } from './dati.js';
 import { tolleranzeTipo } from './fisica/tipi-auto.js';
-const TA = AUTO.tolleranze, TM = MOTO.tolleranze, tra = (x, r) => x >= r[0] - .005 && x <= r[1] + .005, asse = (i, r) => i < 2 ? TA.ant : !r || r.tipo === 'quadrilateri' ? TA.post : tolleranzeTipo(r.tipo);
+const TA = AUTO.tolleranze, TM = MOTO.tolleranze, tra = (x, r) => x === null ? r : x >= r[0] - .005 && x <= r[1] + .005, asse = (i, r) => i < 2 ? TA.ant : !r || r.tipo === 'quadrilateri' ? TA.post : tolleranzeTipo(r.tipo);
 export const GRANDEZZE = {
   auto: [
     { id: 'campanatura', it: 'Campanatura', en: 'camber', u: '°', val: (b, i) => b[i].campanatura, norma: (v, i, r) => tra(v, asse(i, r).campanatura), segno: 'Positiva se la parte alta della ruota pende verso l\'esterno, negativa se pende verso l\'interno.', piu: 'La ruota pende verso l\'esterno: in curva la gomma esterna appoggia male e si consuma il bordo esterno.', meno: 'Aiuta la gomma esterna in curva. Se è troppo negativa si consuma il bordo interno e in frenata l\'impronta è più piccola.', effetto: 'Un po\' di campanatura negativa aiuta la gomma esterna in curva. Troppa consuma il bordo interno.', regola: 'campanatura' },
@@ -66,5 +66,7 @@ export const REGISTRI = {
   sfi: ['Muso più basso: cannotto più dritto e meno avancorsa. Moto agile ma nervosa.', 'Geometria di serie.', 0]
 };
 
+/** intervallo giusto [min, max] di una grandezza, o null se non ha una norma */
+export const limiti = (q, i, r) => q.norma?.(null, i, r) || null;
 /** voci fuori norma: [grandezza, ruota]. "salvo" elenca quelle da ignorare */
 export function fuoriNorma(b, r, v, salvo = []) { const L = []; for (const q of GRANDEZZE[v]) if (q.norma && !salvo.includes(q.id)) for (let i = 0; i < (q.unico ? 1 : v === 'auto' ? (q.ant ? 2 : 4) : 2); i++) if (q.norma(q.val(b, i), i, r) === false) L.push([q.id, i]); return L; }

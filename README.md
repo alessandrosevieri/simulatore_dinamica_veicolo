@@ -12,8 +12,9 @@ Simulatore didattico 3D per capire come si muovono auto e moto, come lavorano le
 - **Confronto**: le ultime otto prove restano in memoria, numerate. Si scelgono due prove e si guardano affiancate: ogni finestra ha la sua strada, il suo fondo e il suo carico.
 - **Spiegazioni**: sotto ogni comando si legge come si regola in officina, l'effetto diretto e gli effetti indiretti. Quando lo si muove compaiono le altre misure cambiate, calcolate in quel momento.
 - **Esplora**: regolazioni libere. **Guidata**: 23 clienti con un difetto da trovare, 12 per l'auto e 11 per la moto.
+- **Verifica**: un cliente a sorpresa, una sola consegna, punteggio su 100 e scheda finale da stampare o copiare. I valori si leggono solo dopo averli misurati. Non viene salvato nessun dato dello studente.
 
-Non ci sono ancora la modalità Verifica con punteggio e l'area docente.
+Non c'è ancora l'area docente.
 
 ## Tastiera
 
@@ -36,8 +37,9 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 ## File da correggere
 
 - `js/dati.js`: misure, masse, rigidezze, tolleranze
-- `js/casi.js`: testi e valori dei casi
+- `js/casi.js`: testi e valori dei casi; in fondo le risposte proposte nella Verifica
 - `js/grandezze.js`: spiegazioni di angoli e misure
+- `js/verifica.js`: pesi del punteggio (`PUNTI`), con i calcoli separati dall'interfaccia
 - `js/variabili.js`: come si regola ogni variabile e che cosa comporta
 - `js/tipi.js`: pregi e limiti dei tipi di sospensione
 - `js/esiti.js`: frasi che descrivono le prove
