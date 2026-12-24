@@ -19,8 +19,10 @@ export class Angoli3D {
   }
   linea(o, a, b) { o.visible = true; tra(o, a.toArray(), b.toArray()); }
   misura(a, b, n = V(0, .05, 0)) { this.linea(this.quota, a, b); this.pt.forEach((s, i) => { s.visible = true; s.position.copy(i ? b : a); }); this.t.forEach((o, i) => { const q = i ? b : a; this.linea(o, q.clone().sub(n), q.clone().add(n)); }); this.punto = a.clone().lerp(b, .5).add(V(0, .04, 0)); }
-  auto(id, i, P, S, esatto) {
+  auto(id, i, P, S, x) {
     const w = q => v3(q).applyMatrix4(S.matrixWorld), d = q => v3(q).transformDirection(S.matrixWorld), k = id === 'spinta' || id === 'passo' ? 2 : i, p = P[k], s = k % 2 ? -1 : 1, UP = V(0, 1, 0), n = d(p.n), W = w(p.W);
+    if (id === 'centroRollio') { const k = i < 2 ? 0 : 2, a = w(P[k].impronta), b = w(P[k + 1].impronta), c = V((a.x + b.x) / 2, x.v / 1000, (a.z + b.z) / 2); this.linea(this.asse, a, c); this.linea(this.quota, b, c); this.linea(this.rif, V(c.x, 0, c.z), V(c.x, .8, c.z)); this.pt[0].visible = true; this.pt[0].position.copy(c); this.punto = c.clone().add(V(0, .1, 0)); return; }
+    if (id === 'ribaltamento') { const a = w(P[1].impronta), c = V(a.x, 0, x.zg), g = V(0, x.h, x.zg); this.arco(c, UP, g.clone().sub(c), .62); this.linea(this.asse, c, g); this.pt[0].visible = true; this.pt[0].position.copy(g); this.punto = g.clone().add(V(0, .1, 0)); return; }
     if (id === 'campanatura') { const u = UP.clone().addScaledVector(n, -n.y).setZ(0); this.arco(W.clone().add(V(s * .13, 0, 0)), UP, u, .46); }
     else if (id === 'convergenza') { const h = V(-s * n.z, 0, s * n.x); this.arco(W.clone().add(V(0, .36, 0)), V(0, 0, 1), h, .5); }
     else if (id === 'incidenza' || id === 'kpi') { const a = d(p.d), c = w(p.C); if (id === 'kpi') { a.setZ(0); c.z = W.z + .14; } else { a.setX(0); c.x = W.x + s * .13; } this.arco(c, UP, a, .62); const g = w(p.terra); if (id === 'kpi') g.z = c.z; else g.x = c.x; this.linea(this.quota, c, g); }
@@ -33,6 +35,7 @@ export class Angoli3D {
   moto(id, i, m) {
     const S = m.telaio, w = q => v3(q).applyMatrix4(S.matrixWorld), UP = V(0, 1, 0), x = .22, side = v => { v.x = x; return v; }, W = [w(m.ra.position.toArray()), w(m.rp.position.toArray())], A = v3(m.qa.A).transformDirection(S.matrixWorld), O = w(m.qa.O);
     if (id === 'cannotto' || id === 'avancorsa') { const t = -O.y / A.y, g = side(O.clone().addScaledVector(A, t)); if (id === 'cannotto') { this.arco(side(O.clone().addScaledVector(A, .12)), UP, A, .62); this.linea(this.quota, g, side(O.clone())); } else { const c = side(W[0].clone()); c.y = g.y = .006; this.misura(g, c); this.linea(this.asse, g, side(O.clone().addScaledVector(A, .7))); } }
+    else if (id === 'antiAff') { const t = m.tiro, W0 = side(w(t.W)), I = side(w([0, t.y, t.z])), T = side(W0.clone()); T.y = .005; const lim = p => { const d = p.clone().sub(T); return d.length() > 2.2 ? T.clone().add(d.setLength(2.2)) : p; }, J = lim(I); this.linea(this.rif, W0, side(w([0, .42, -.10])).lerp(W0, -1)); this.linea(this.t[0], side(w(t.b2)), J); this.linea(this.asse, T, J); this.pt[0].visible = true; this.pt[0].position.copy(J); this.punto = T.clone().lerp(J, .6).add(V(0, .12, 0)); }
     else if (id === 'interasse') this.misura(side(W[1].clone()), side(W[0].clone()));
     else if (id === 'forcellone') { const p = side(w([0, .42, -.10])); this.arco(p, V(0, 0, -1), side(W[1].clone()).sub(p), .62); }
     else if (id === 'sagPilota' || id === 'sagStatico') { const r = side(W[i].clone()), q = m.sag[i] / 1000, a = r.clone(); if (i === 0) a.addScaledVector(A, -q); else a.y -= q; this.misura(a, r, V(0, 0, .07)); }

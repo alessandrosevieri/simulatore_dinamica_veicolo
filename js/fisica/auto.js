@@ -6,7 +6,7 @@ import { AUTO, FONDI } from '../dati.js';
 import { Angolo, tabella } from './cinematica.js';
 import { Asse, TIPI_AUTO } from './tipi-auto.js';
 import { laterale, picco } from './pneumatico.js';
-import { curva, diritto, dossi, ruvido } from './percorso.js';
+import { curva, diritto, dossi, ruvido, slalom, corsia, buca, raffica, coniToccati } from './percorso.js';
 import { G, D, clamp } from './vettori.js';
 
 export const RUOTE = ['AS', 'AD', 'PS', 'PD'], LATO = [1, -1, 1, -1];
@@ -18,10 +18,11 @@ export function regolazioniAuto() {
     molla: [1, 1, 1, 1],                            // rigidezza relativa
     cedimento: [0, 0, 0, 0],                        // m di altezza persi dalla molla
     amm: [1, 1, 1, 1],                              // smorzamento relativo
+    elettronici: false,                             // ammortizzatori a controllo elettronico
     antirollio: [1, 1], assetto: [0, 0]             // rigidezza barre relativa; m di abbassamento voluto (davanti, dietro)
   };
 }
-const CARICO = { nessuno: null, passeggeri: { m: 210, y: .62, z: -.15 }, bagagliaio: { m: 150, y: .62, z: -1.45 } };
+const CARICO = { nessuno: null, passeggeri: { m: 210, y: .62, z: -.15 }, bagagliaio: { m: 150, y: .62, z: -1.45 }, tetto: { m: 120, y: 1.62, z: -.1 } };
 
 export class Auto {
   constructor(reg = regolazioniAuto(), carico = 'nessuno') {
@@ -45,7 +46,7 @@ export class Auto {
   }
   /** lascia assestare il veicolo da fermo e ne ricorda la posizione */
   assesta() { const x = this.x; for (let i = 0; i < 4000; i++) { this.passo(5e-4, { fermo: true }); x.vy *= .995; x.wth *= .995; x.wph *= .995; for (let j = 0; j < 4; j++) x.vu[j] *= .99; } this.fermo = this.stato(); }
-  passo(dt, { fermo = false, mu = 1, strada = null, delta = 0, dec = 0, trazione = 0 }) {
+  passo(dt, { fermo = false, mu = 1, strada = null, delta = 0, dec = 0, trazione = 0, motrici = 'ant', vento = 0 }) {
     const A = AUTO, x = this.x, R = this.reg, L2 = A.passo / 2, g = A.gomma, kt = g.rigidezza, m = this.mr;
     const Mb = this.Mb, e = [], ve = [], T = [], Fz = [], Fy = [], Fx = [], out = this.out ??= {};
     for (let i = 0; i < 4; i++) {
@@ -66,7 +67,7 @@ export class Auto {
       const al = dr - Math.atan2(x.v + zi * x.r, Math.max(3, x.u - xi * x.r));
       x.a[i] += (al - x.a[i]) * Math.min(1, dt * Math.max(5, x.u) / g.rilassamento);
       const pend = s * t[0] * D - x.ph;                       // la gomma spinge verso il lato da cui pende
-      const fr = dec > 0 ? -dec * this.M * (this.quota?.[i] ?? Fz[i] / somma) : i < 2 ? trazione / 2 : 0, P = picco(Fz[i], mu, g);
+      const fr = dec > 0 ? -dec * this.M * (this.quota?.[i] ?? Fz[i] / somma) : (motrici === 'ant') === (i < 2) ? trazione / 2 : 0, P = picco(Fz[i], mu, g);
       Fx[i] = clamp(fr, -.96 * P, .96 * P); Fy[i] = laterale(x.a[i] + g.spintaCamber * pend, Fz[i], mu, g, Fx[i]);
       out.lim = out.lim || [0, 0, 0, 0]; out.lim[i] = Math.hypot(Fx[i], Fy[i]) / P;
     }
@@ -75,7 +76,9 @@ export class Auto {
     for (let i = 0; i < 4; i++) {
       const s = LATO[i], t = T[i], zi = (i < 2 ? L2 : -L2) - this.zg, xi = s * A.carreggiata / 2;
       let F = i < 2 ? el[i] * t[3] : el[2] * acc(i, 2, 0) + el[3] * acc(i, 3, 0);
-      F += (ve[i] > 0 ? A.ammCompr[i] : A.ammEst[i]) * R.amm[i] * ve[i];
+      // controllo elettronico: frena forte quando l'ammortizzatore può calmare la scocca, si apre quando la spingerebbe
+      let ca = 1; if (R.elettronici) { const vb = x.vu[i] - ve[i]; ca = -vb * ve[i] > 0 ? Math.min(2.8, .45 + 2.6 * Math.abs(vb) / Math.max(.05, Math.abs(ve[i]))) : .45; }
+      F += (ve[i] > 0 ? A.ammCompr[i] : A.ammEst[i]) * R.amm[i] * ca * ve[i];
       F += s * A.antirollio[i < 2 ? 0 : 1] * R.antirollio[i < 2 ? 0 : 1] * roll[i < 2 ? 0 : 1];
       const c = A.corsa; out.tamp = out.tamp || [0, 0, 0, 0]; out.tamp[i] = Math.abs(e[i]) > c ? 1 : 0;
       if (e[i] > c) F += A.tampone * (e[i] - c) + 1500 * ve[i]; else if (e[i] < -c) F += A.tampone * (e[i] + c);
@@ -84,6 +87,8 @@ export class Auto {
       x.vu[i] += dt * (Fz[i] - m[i] * G - (F + J)) / m[i];
       SF += F + J; Mth -= zi * (F + J); Mph += xi * (F + J); FY += Fy[i]; FX += Fx[i]; Mz += zi * Fy[i] - xi * Fx[i];
     }
+    // vento laterale: spinge in un punto più alto e più avanti del baricentro
+    if (vento) { FY += vento; Mz += A.vento.z * vento; Mph -= (A.vento.y - this.h) * vento; Mph -= this.h * vento; }
     x.vy += dt * (SF / Mb - G); x.wth += dt * (Mth + this.mom - this.h * FX) / this.Iyy; x.wph += dt * (Mph + this.h * FY) / this.Ixx;
     x.y += dt * x.vy; x.th += dt * x.wth; x.ph += dt * x.wph; for (let i = 0; i < 4; i++) x.zu[i] += dt * x.vu[i];
     if (!fermo) {
@@ -103,42 +108,59 @@ export class Auto {
   banco(f = this.fermo) {
     const r = this.pose(f.e).map((p, i) => { const s = LATO[i];
       return { campanatura: p.campanatura - s * f.ph / D, convergenza: p.convergenza, incidenza: p.incidenza + f.th / D * -1, kpi: p.kpi + s * f.ph / D, braccioTerra: p.braccioTerra * 1000, avancorsa: p.avancorsa * 1000, altezza: this.altezza(i, f) * 1000, carico: (f.Fz ?? this.fermo.Fz)[i] / G, pezzo: p }; });
-    r.spinta = (r[3].convergenza - r[2].convergenza) / 2; r.convAnt = r[0].convergenza + r[1].convergenza; return r;
+    r.spinta = (r[3].convergenza - r[2].convergenza) / 2; r.convAnt = r[0].convergenza + r[1].convergenza; r.centroRollio = [0, 1].map(k => this.centroRollio(k, f) * 1000); r.ribaltamento = this.limiteRibaltamento(); return r;
   }
+  /** altezza (m) del centro di rollio di un asse: 0 anteriore, 1 posteriore */
+  centroRollio(asse, f = this.fermo) { const t = AUTO.carreggiata / 2; if (!asse) return t * (this.tab[0](f.e[0])[4] - this.tab[1](f.e[1])[4]) / 2; const q = this.tabP(f.e[2], f.e[3]); return t * (q[7] - q[13] + q[10] - q[16]) / 2; }
+  /** accelerazione laterale (g) alla quale un'auto rigida si ribalta, se la gomma tenesse */
+  limiteRibaltamento() { return AUTO.carreggiata / 2 / this.h; }
   /** variazione dell'altezza del passaruota rispetto al nominale */
   altezza(i, f = this.fermo) { const zi = (i < 2 ? 1 : -1) * AUTO.passo / 2 - this.zg; return f.y - zi * f.th + LATO[i] * AUTO.carreggiata / 2 * f.ph; }
 }
 
 /** esegue una prova e registra 100 fotogrammi al secondo */
-export function provaAuto(tipo, reg, { v = 70, fondo = 'asciutto', carico = 'nessuno', R = 60, dec = .8, h = .06 } = {}) {
-  const a = new Auto(reg, carico), x = a.x, F = FONDI[fondo], mu = F.mu, dt = 5e-4, fr = [], L = AUTO.passo, u0 = v / 3.6; x.u = u0;
-  const per = tipo === 'curva' ? curva(R) : diritto, ds = tipo === 'dosso' ? dossi(14 + L, 1, 0, h, 1.0) : null;
-  const strada = (z, s) => (ds ? ds(z) : 0) + (F.ruvido ? ruvido(F.ruvido, z, s) : 0), T = tipo === 'curva' ? 9 : tipo === 'dosso' ? Math.min(9, 24 / u0 + 2.5) : 9;
-  const t0 = tipo === 'frenata' ? 2.5 : 1e9; let delta = 0, s = 0, tr = 0, integ = 0;
+export function provaAuto(tipo, reg, opz = {}) {
+  const o = { v: 70, fondo: 'asciutto', carico: 'nessuno', R: 60, dec: .8, h: .06, acc: .45, motrici: 'ant', passo: 18, vento: 80, buca: .07, ...opz }, { v, R, dec, h } = o;
+  const a = new Auto(reg, o.carico), x = a.x, F = FONDI[o.fondo], mu = F.mu, dt = 5e-4, fr = [], L = AUTO.passo, u0 = tipo === 'accelerazione' ? 1.5 : v / 3.6, z0 = 14 + L; x.u = u0;
+  const per = tipo === 'curva' ? curva(R) : tipo === 'slalom' ? slalom(o.passo, 1.35) : tipo === 'corsia' ? corsia() : diritto, guida = per !== diritto;
+  const ds = tipo === 'dosso' ? dossi(z0, 1, 0, h, 1.0) : null, bu = tipo === 'buca' ? buca(z0, o.buca, .55) : null;
+  const strada = (z, s) => (ds ? ds(z) : 0) + (bu && s > 0 ? bu(z) : 0) + (F.ruvido ? ruvido(F.ruvido, z, s) : 0);
+  const T = tipo === 'dosso' || tipo === 'buca' ? Math.min(9, 24 / u0 + 2.5) : tipo === 'slalom' ? Math.min(16, (40 + 7.5 * o.passo) / u0) : tipo === 'corsia' ? Math.min(12, 150 / u0) : tipo === 'vento' ? 6 : tipo === 'accelerazione' ? 7 : 9;
+  const t0 = tipo === 'frenata' ? 2.5 : 1e9; let delta = 0, s = 0, tr = 0, integ = 0, t100 = null, ved = 0;
   for (let n = 0; n * dt < T; n++) {
-    const t = n * dt; let trazione = 0, d = 0, err = 0;
-    if (t < t0) trazione = clamp((u0 - x.u) * 6000, -2500, 5200); else d = dec * G * Math.min(1, (t - t0) / .15);
-    if (tipo === 'curva') {                                   // guidatore: guarda avanti e corregge
-      const p = per.punto(s), av = Math.max(5, x.u * .55); s += dt * x.u;
+    const t = n * dt; let trazione = 0, d = 0, err = 0, vento = 0;
+    if (tipo === 'accelerazione') trazione = t < .5 ? 0 : Math.min(o.acc * a.M * G * Math.min(1, (t - .5) / .25), 95000 / Math.max(4, x.u));
+    else if (t < t0) trazione = clamp((u0 - x.u) * 6000, -2500, 5200); else d = dec * G * Math.min(1, (t - t0) / .15);
+    if (tipo === 'vento') { const w = o.vento / 3.6 * raffica(t), q = .5 * 1.2 * (x.u * x.u + w * w) * AUTO.vento.area; vento = -q * AUTO.vento.cy * Math.sin(Math.atan2(w, x.u)); ved += (-(.010 * x.X + .32 * x.psi) - ved) * dt / .4; delta = clamp(ved, -.2, .2); }   // il guidatore si accorge in ritardo e corregge
+    if (guida) {                                              // guidatore: guarda avanti e corregge
+      const svelto = tipo !== 'curva', p = per.punto(s), av = svelto ? Math.max(3.5, x.u * .38) : Math.max(5, x.u * .55); s += dt * x.u;
       const c = Math.cos(p[2]), sn = Math.sin(p[2]), lon = (x.X - p[0]) * sn + (x.Z - p[1]) * c; s += lon * .5; err = (x.X - p[0]) * c - (x.Z - p[1]) * sn;
       const q = per.punto(s + av), dx = q[0] - x.X, dz = q[1] - x.Z, lx = dx * Math.cos(x.psi) - dz * Math.sin(x.psi), lz = dx * Math.sin(x.psi) + dz * Math.cos(x.psi), k = 2 * lx / (lx * lx + lz * lz);
-      integ = clamp(integ - err * dt * .025, -.15, .15);
-      const des = clamp(L * k - err * .012 + integ, -.42, .42); delta += clamp((des - delta) * dt / .09, -.9 * dt, .9 * dt);
+      if (!svelto) integ = clamp(integ - err * dt * .025, -.15, .15);
+      const des = clamp(svelto ? L * k * (1 + .0016 * x.u * x.u) : L * k - err * .012 + integ, -.42, .42); delta += clamp((des - delta) * dt / (svelto ? .06 : .09), -(svelto ? 1.3 : .9) * dt, (svelto ? 1.3 : .9) * dt);
     }
-    a.passo(dt, { mu, strada, delta, dec: d, trazione });
-    if (n % 20 === 0) fr.push({ t, err, ...a.stato(), s });
+    a.passo(dt, { mu, strada, delta, dec: d, trazione, motrici: o.motrici, vento });
+    if (t100 == null && x.u > 60 / 3.6) t100 = t - .5;
+    if (n % 20 === 0) fr.push({ t, err, ...a.stato(), s, vento });
     if (tipo === 'frenata' && x.u < .4 && t > t0) { tr = tr || t; if (t > tr + .8) break; x.u = 0; x.v = 0; x.r = 0; }
+    if (Math.abs(x.ph) > .5) break;                           // ribaltamento
+    if (Math.abs(Math.atan2(x.v, Math.max(1, x.u))) > 1.2) break;   // testacoda completo: il modello non vale più
   }
-  return { tipo, veicolo: 'auto', fr, a, per, ds, strada, opz: { v, fondo, carico, R, dec, h }, t0, L, esito: esitoAuto(tipo, fr, a, { R, u0, t0, mu, v }) };
+  return { tipo, veicolo: 'auto', fr, a, per, ds, bu, strada, opz: o, t0, L, esito: esitoAuto(tipo, fr, a, { R, u0, t0, z0, t60: t100, guida, per }) };
 }
 
 /** numeri letti dalla registrazione, mai scritti a mano */
-function esitoAuto(tipo, fr, a, { R, u0, t0 }) {
+function esitoAuto(tipo, fr, a, { R, u0, t0, z0, t60, guida, per }) {
   const L = AUTO.passo, o = {}, max = f => fr.reduce((m, q) => Math.max(m, f(q)), -1e9), fine = fr[fr.length - 1];
   o.rollio = max(q => Math.abs(q.ph - a.fermo.ph)) / D; o.beccheggio = max(q => Math.abs(q.th - a.fermo.th)) / D; o.tampone = fr.some(q => q.tamp.some(k => k)); o.staccata = max(q => q.Fz.filter(z => z < 5).length) > 0;
   if (tipo === 'frenata') { const i = fr.findIndex(q => q.t >= t0); o.spazio = fine.Z - fr[i].Z; o.devRett = fr[i].X; o.dev = fine.X; o.dec = max(q => -q.ax) / G; }
   if (tipo === 'curva') { const c = fr.filter(q => q.t > fine.t - 2), m = f => c.reduce((s, q) => s + f(q), 0) / c.length; o.ay = m(q => q.ay) / G; o.sterzo = m(q => q.d) / D; o.neutro = L / R / D; o.largo = max(q => -q.err); o.derivaA = m(q => (Math.abs(q.a[0]) + Math.abs(q.a[1])) / 2) / D; o.derivaP = m(q => (Math.abs(q.a[2]) + Math.abs(q.a[3])) / 2) / D; o.giro = Math.abs(fine.v / Math.max(1, fine.u)) > .35; o.v = fine.u * 3.6; }
   if (tipo === 'dosso') { const dopo = fr.filter(q => q.dist > 14 + 2 * L + 1); o.emax = [0, 1, 2, 3].map(i => max(q => q.e[i]) * 1000); const f = a.fermo.y; let e = 0; dopo.forEach(q => { if (Math.abs(q.y - f) > .003 || Math.abs(q.ph - a.fermo.ph) > .003) e = q.t; }); o.smorza = Math.max(0, e - (dopo[0]?.t ?? 0)); o.salto = max(q => q.y - f) * 1000; }
+  const g1 = q => Math.abs(q.v / Math.max(1, q.u)); if (guida && tipo !== 'curva') o.coni = coniToccati(per, fr, .87);
+  if (guida) { o.imbardata = max(g1) / D * .9; o.giro = max(g1) > .35; o.aymax = max(q => Math.abs(q.ay)) / G; o.errmax = max(q => Math.abs(q.err)); o.alzate = max(q => q.Fz.filter(z => z < 30).length); o.ribalta = Math.abs(fine.ph) > .45; o.lim = max(q => Math.max(...q.lim)); }
+  if (tipo === 'accelerazione') { const c = fr.filter(q => q.t > 1.2 && q.t < 2.5), m = f => c.reduce((s, q) => s + f(q), 0) / c.length; o.acc = m(q => q.ax) / G; o.t60 = t60; o.seduta = -m(q => q.th - a.fermo.th) / D; o.passa = (m(q => q.Fz[2] + q.Fz[3]) - a.fermo.Fz[2] - a.fermo.Fz[3]) / G; o.pattina = m(q => Math.max(...q.lim)) > .94; }
+  if (tipo === 'buca') { o.emax = [0, 1, 2, 3].map(i => max(q => Math.abs(q.e[i])) * 1000); o.vuoto = [0, 2].map(i => fr.filter(q => q.Fz[i] < 5).length * 10); o.colpo = [0, 1, 2, 3].map(i => max(q => q.Fz[i]) / G); o.dev = fine.X; }
+  if (tipo === 'vento') { o.dev = fr.reduce((m, q) => Math.abs(q.X) > Math.abs(m) ? q.X : m, 0); o.raffica = max(q => Math.abs(q.vento)); o.devDurante = (fr.find(q => q.t > 4) || fine).X; }
   o.usura = usura(a); return o;
 }
 /** consumo relativo del battistrada in rettilineo: 1 = auto a posto. [interno, esterno] per ruota */

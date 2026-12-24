@@ -13,7 +13,7 @@ function crea(k, g, p) {
   if (k === 'amm') return [asta(.021, C.amm, g), asta(.0095, C.stelo, g)];
   if (k === 'aria') return [asta(.021, C.amm, g), asta(.012, C.stelo, g), mesh(new THREE.CylinderGeometry(.056, .056, 1, 30).translate(0, .5, 0), C.gomma, g), mesh(new THREE.TorusGeometry(.043, .017, 12, 30).rotateX(Math.PI / 2), C.gomma, g), asta(.06, C.telaio, g)];
   if (k === 'molla') { const piccola = dist(p[1], p[2]) < .3, R = piccola ? .034 : .043, m = new Molla(R, .0058, piccola ? 6 : 5.5, C.molla, g), q = [asta(.020, C.amm, g), asta(.0095, C.stelo, g), asta(R + .008, C.amm, g), asta(R + .008, C.amm, g)]; q.molla = m; return q; }
-  if (k === 'balestra') return [0, 1, 2].map(() => { const n = 24, geo = new THREE.BoxGeometry(.06, .009, 1, 1, 1, n), o = mesh(geo, C.molla, g); o.n = n; o.frustumCulled = false; return o; });
+  if (k === 'balestra') return [0, 1, 2].map(() => { const n = 24, geo = new THREE.BoxGeometry(.06, .009, 1, 1, 1, n), o = mesh(geo, C.molla, g); o.frustumCulled = false; o.receiveShadow = false; return o; });
   throw new Error('pezzo sconosciuto: ' + k);
 }
 function lama(o, a, m, b, i) {                                    // foglia di balestra: parabola che passa per i due occhi e per il ponte

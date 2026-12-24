@@ -21,3 +21,9 @@ export function disegnaCurve(c, xs, serie, tx) {
   g.textAlign = 'center'; for (let x = Math.ceil(xs[0] / 25) * 25; x <= xs.at(-1); x += 25) g.fillText(x, X(x), H - 17); g.fillText(tx, W / 2 + 10, H - 4); if (xs[0] < 0) { g.beginPath(); g.moveTo(X(0), 6); g.lineTo(X(0), H - 30); g.stroke(); }
   for (const s of serie) { g.strokeStyle = s.col; g.setLineDash(s.tratteggio ? [4, 4] : []); g.lineWidth = s.tratteggio ? 1.3 : 2; g.beginPath(); s.y.forEach((y, i) => i ? g.lineTo(X(xs[i]), Y(y)) : g.moveTo(X(xs[i]), Y(y))); g.stroke(); }
 }
+
+/** cerchio di aderenza: il punto è la forza usata dalla gomma, il bordo è il massimo che può dare. ruote = [{x laterale, z longitudinale}] in frazioni */
+export function disegnaCerchi(c, ruote, nomi) {
+  const W = c.clientWidth, H = c.clientHeight; if (!W) return; const k = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(W * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); } const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); const quattro = ruote.length > 2, R = quattro ? Math.min(W / 4 - 8, H / 4 - 11) : Math.min(W / 2 - 14, H / 4 - 11); g.font = '11px system-ui,sans-serif'; g.textAlign = 'center';
+  ruote.forEach((q, i) => { const x = quattro ? W * (i % 2 ? .75 : .25) : W / 2, y = (quattro ? i > 1 : i) ? H * .75 - 5 : H * .25 - 1, u = Math.hypot(q.x, q.z), col = u > .95 ? '#ff7d6b' : u > .75 ? '#f7d08a' : '#74dcc6'; g.strokeStyle = 'rgba(240,241,239,.45)'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, R, 0, 7); g.moveTo(x - R, y); g.lineTo(x + R, y); g.moveTo(x, y - R); g.lineTo(x, y + R); g.stroke(); const px = x - Math.max(-1, Math.min(1, q.x)) * R, py = y - Math.max(-1, Math.min(1, q.z)) * R; g.strokeStyle = g.fillStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(px, py); g.stroke(); g.beginPath(); g.arc(px, py, 3.5, 0, 7); g.fill(); g.fillStyle = '#b4babc'; g.fillText(nomi[i], x, y + R + 11); });
+}

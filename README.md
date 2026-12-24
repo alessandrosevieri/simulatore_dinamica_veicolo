@@ -8,7 +8,7 @@ Simulatore didattico 3D per capire come si muovono auto e moto, come lavorano le
 - **Moto**: sette avantreni (forcella rovesciata, tradizionale, a parallelogramma, Earles, Telelever, Hossack, sterzo nel mozzo) e cinque retrotreni (leveraggio, doppio ammortizzatore, cantilever, monobraccio, cardano).
 - Il tipo scelto cambia misure, modello 3D e prova su strada.
 - **Angoli e misure** disegnati sul modello, con valore e segno. Accanto a ogni voce e a ogni cursore c'è scritto che cosa succede se aumenta e se diminuisce. Per campanatura, convergenza e incidenza c'è un cursore che esagera il disegno.
-- **Tre prove**: rettilineo e frenata, curva, dosso. Rallentatore, pausa, ripetizione, cinque telecamere, grafici e confronto affiancato.
+- **Prove su strada**: frenata, accelerazione, curva, slalom, cambio di corsia, dosso, buca, vento laterale; per la moto anche il colpo al manubrio (sbacchettamento e serpeggiamento). Rallentatore, pausa, ripetizione, sei telecamere, grafici, cerchio di aderenza e confronto affiancato.
 - **Esplora**: regolazioni libere. **Guidata**: quattro clienti con un difetto da trovare.
 
 Non ci sono ancora la modalità Verifica con punteggio e l'area docente.
@@ -25,8 +25,9 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 ## Che cosa è semplificato
 
 - Bracci, boccole e telai sono rigidi; non c'è aerodinamica; i freni non bloccano le ruote.
-- Moto: niente effetto giroscopico né tiro catena. Sbacchettamento (wobble) e serpeggiamento (weave) non sono simulati.
-- Tipi di sospensione: la massa di un ponte rigido è divisa tra le due ruote; la barra di torsione del ponte torcente è quella dell'auto di serie; il cardano non modifica l'assetto in accelerazione.
+- Moto: telaio e forcella non flettono. Sbacchettamento (wobble) e serpeggiamento (weave) usano un modello a parte, per piccole oscillazioni e con pilota quasi passivo: frequenze realistiche, velocità solo indicative.
+- Vento: la spinta usa coefficienti indicativi. Guidatore e pilota sono modelli semplici, non professionisti.
+- Tipi di sospensione: la massa di un ponte rigido è divisa tra le due ruote; la barra di torsione del ponte torcente è quella dell'auto di serie.
 - Il consumo delle gomme è una stima indicativa.
 - Tutti i valori sono didattici: vanno controllati dai docenti di laboratorio.
 

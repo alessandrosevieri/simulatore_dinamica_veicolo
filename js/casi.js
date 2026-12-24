@@ -29,7 +29,7 @@ export const CASI = [
   {
     id: 'm1', veicolo: 'moto', pilota: 105,
     segnalazione: 'Peso 105 kg. La moto è comoda ma molto seduta, e in piega la pedana gratta sull\'asfalto.',
-    prova: { tipo: 'curva', opz: { v: 67, R: 40 } }, provaTesto: 'Curva di 40 m a 67 km/h: guarda la luce sotto la pedana.',
+    prova: { tipo: 'curva', opz: { v: 66, R: 40 } }, provaTesto: 'Curva di 40 m a 66 km/h: guarda la luce sotto la pedana.',
     guasto: r => { r.precarico = [2, 0]; },
     riparato: b => b.sagPilota.every(s => tra(s, MOTO.tolleranze.sagPilota)),
     suggerimenti: ['Misura quanto si abbassa la moto con il pilota in sella: è il SAG con pilota.', 'Il SAG è troppo alto davanti e dietro. Quale registro alza la moto senza cambiare la molla?', 'Aumenta il precarico davanti e dietro finché il SAG con pilota torna verde.'],

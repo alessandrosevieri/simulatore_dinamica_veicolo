@@ -31,6 +31,7 @@ export const AUTO = {
   // rigidezze riferite alla ruota; il programma le riporta alla molla con il rapporto di leva
   molla: [19000, 19000, 18000, 18000], ammCompr: [1100, 1100, 950, 950], ammEst: [2100, 2100, 1850, 1850],
   antirollio: [14000, 5000],
+  vento: { y: .68, z: .32, area: 2.1, cy: 1.5 },    // punto dove spinge il vento laterale (z: davanti al baricentro), superficie frontale
   corsa: .075, tampone: 250000,                    // escursione libera attorno alla quota di marcia, rigidezza dei tamponi
   gomma: { rigidezza: 210000, smorz: 350, c1: 75000, c2: 6500, forma: 1.35, sensib: .12, Fz0: 3100, rilassamento: .35, spintaCamber: .10 }
 };
@@ -46,6 +47,7 @@ export const MOTO = {
   mollaAnt: 20500, mollaPost: 23500,               // riferite alla corsa della ruota
   smorzAnt: [800, 1500], smorzPost: [750, 1500],   // compressione, estensione
   tampone: 160000, gomma: { rigidezza: 160000, smorz: 250, mu: 1.1 },
+  vento: { y: .78, area: .75, cy: 1.1 }, pignone: [.405, -.045, .033], corona_: .095,   // pignone: y, z, raggio; raggio della corona
   pedana: [.28, .300, -.16],                       // primo punto che tocca terra in piega
   tolleranze: { sagPilota: [28, 42], sagStatico: [8, 25], cannotto: [23.5, 25.5], avancorsa: [94, 112], giri: [1, 2] }
 };
