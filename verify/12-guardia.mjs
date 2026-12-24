@@ -1,0 +1,13 @@
+import { ok, sez, fine } from './base.mjs'; import { prepara, contaUscite } from '../js/prova.js';
+// browser finto: si decide che cosa vede la pagina e che ora è
+const doc = { hidden: false, fuoco: true, fullscreenElement: null, hasFocus() { return this.fuoco; }, addEventListener() {}, documentElement: { async requestFullscreen() { doc.fullscreenElement = 1; } }, async exitFullscreen() { doc.fullscreenElement = null; } };
+globalThis.document = doc; globalThis.addEventListener = () => {}; globalThis.setInterval = () => 0;
+const { Guardia } = await import('../js/guardia.js');
+const def = { casi: ['a1'], minuti: 0, penalita: 5, massimo: 0 }; let p, v, attiva; const nuova = () => { p = prepara(def, 'x'); p.stato = 'corso'; attiva = true; v = null; Object.assign(doc, { hidden: false, fuoco: true, fullscreenElement: null }); return new Guardia({ attiva: () => attiva, prova: () => p, mostra: x => { v = x; }, contata: () => {} }); };
+const n = t => contaUscite(p, t);
+sez('scheda e finestra'); let g = nuova(); g.controlla(0); ok('dentro: niente', n(0) === 0 && v === null); doc.hidden = true; g.controlla(1000); ok('la prova si copre subito', v === 'fuori' && n(1000) === 0); doc.hidden = false; g.controlla(2500); ok('1,5 secondi non contano e la prova si scopre', n(2500) === 0 && v === null);
+doc.fuoco = false; g.controlla(10000); g.controlla(12500); ok('altra finestra per 2,5 secondi: una uscita', n(12500) === 1 && v === 'contata'); doc.fuoco = true; g.controlla(14000); ok('al rientro resta coperta finché non preme', v === 'contata' && p.uscite[0].a === 14000); g.controlla(60000); ok('aspettare dentro non aggiunge uscite', n(200000) === 1); await g.torna(); ok('«Torna alla prova» la scopre', v === null);
+doc.fuoco = false; g.controlla(20000); doc.hidden = true; g.controlla(20100); g.controlla(23000); ok('il motivo è la scheda, non la finestra', p.uscite[1].perche.startsWith('scheda')); g.controlla(82000); ok('oltre un minuto fuori vale due', n(82000) === 3);
+sez('schermo intero'); g = nuova(); await g.schermoIntero(); g.controlla(0); ok('a schermo intero: niente', v === null); doc.fullscreenElement = null; g.controlla(1000); g.controlla(9000); ok('8 secondi senza schermo intero: avviso, non conta', v === 'schermo' && n(9000) === 0); await g.torna(); g.controlla(9500); ok('rimesso in tempo', n(9500) === 0 && v === null); doc.fullscreenElement = null; g.controlla(20000); g.controlla(30500); ok('10 secondi: conta', n(30500) === 1);
+g = nuova(); g.controlla(0); ok('se il dispositivo non ha lo schermo intero non lo pretende', v === null); attiva = false; doc.hidden = true; g.controlla(9000); ok('a prova finita non controlla più', n(9000) === 0);
+fine();

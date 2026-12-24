@@ -17,11 +17,15 @@ Simulatore didattico 3D per capire come si muovono auto e moto, come lavorano le
 
 ## Area docente: come funziona
 
-1. In fondo al pannello si preme «Area docente», si scelgono i veicoli e si copia il link o il codice.
+1. Si apre l'indirizzo del sito aggiungendo in fondo `?docente`. Senza quella parola il pulsante non compare, quindi gli studenti non lo vedono. In fondo al pannello si preme «Area docente», si scelgono i veicoli e si copia il link o il codice.
 2. Con il link si apre subito la prova. Con il codice si va in «Verifica» e lo si scrive in «Hai un codice?».
 3. Lo studente stampa o copia la scheda finale. Il docente non riceve nulla in automatico: non c'è un server.
 
-Il codice contiene la prova ma non è una protezione: chi legge il programma può trovare i casi. Nel browser resta solo il numero di volte in cui la prova è stata iniziata, senza nomi. Un link già dato può non funzionare più se si tolgono casi da `js/casi.js`.
+**Se lo studente esce dalla prova.** L'app se ne accorge quando cambia scheda, finestra o app, quando lascia lo schermo intero e quando chiude o ricarica la pagina. Copre la prova, segna ora e durata nella scheda e toglie i punti decisi dal docente. Se è impostata la consegna anticipata, la prova si chiude da sola. Un sito non può impedire di uscire e non vede un secondo telefono sul banco.
+
+Il lavoro si salva nel browser, senza nomi: dopo una ricarica si riprende da dove si era.
+
+Il codice contiene la prova ma non è una protezione: chi legge il programma può trovare i casi. Nel browser restano l'ultima prova svolta e quante volte è stata iniziata, senza nomi. Un link già dato può non funzionare più se si tolgono casi da `js/casi.js`.
 
 ## Tastiera
 
@@ -48,6 +52,7 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 - `js/grandezze.js`: spiegazioni di angoli e misure
 - `js/verifica.js`: pesi del punteggio (`PUNTI`), con i calcoli separati dall'interfaccia
 - `js/prova.js`: codice, tempo e svolgimento della prova preparata dal docente
+- `js/guardia.js`: controllo delle uscite durante la prova
 - `js/variabili.js`: come si regola ogni variabile e che cosa comporta
 - `js/tipi.js`: pregi e limiti dei tipi di sospensione
 - `js/esiti.js`: frasi che descrivono le prove
