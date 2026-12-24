@@ -1,54 +1,47 @@
-# Dinamica del veicolo — simulatore didattico 3D
+# Dinamica del veicolo
 
-Simulatore didattico 3D di dinamica del veicolo (auto e moto) per il browser: angoli caratteristici delle sospensioni, movimento del veicolo, trasferimento di carico, sottosterzo/sovrasterzo e piega in curva. Funziona senza server esterno, su qualsiasi sistema operativo.
+Simulatore didattico 3D per capire come si muovono auto e moto, come lavorano le sospensioni e che cosa cambia modificando gli angoli. Funziona nel browser, senza server e senza installare nulla.
 
-Ispirato, per stile e struttura, al simulatore di diagnosi guasti dello stesso autore (repository separato, non modificato).
+## Che cosa contiene questa versione
 
-## Versione attuale (fase 2 del percorso di sviluppo)
+- **Auto**: McPherson davanti, quadrilateri con bracci disuguali dietro.
+- **Moto**: forcella rovesciata, monoammortizzatore con leveraggio progressivo.
+- **Angoli e misure** disegnati sul modello, con valore, segno ed effetto. Per campanatura, convergenza e incidenza c'è un cursore che esagera il disegno.
+- **Tre prove**: rettilineo e frenata, curva, dosso. Rallentatore, pausa, ripetizione, cinque telecamere, grafici e confronto affiancato.
+- **Esplora**: regolazioni libere. **Guidata**: quattro clienti con un difetto da trovare.
 
-- **Auto**: sospensione anteriore McPherson, posteriore a quadrilateri a bracci disuguali. Angoli visibili e modificabili: campanatura, convergenza, incidenza.
-- **Moto**: forcella anteriore rovesciata, forcellone con monoammortizzatore a leveraggio.
-- **3 prove di guida**: frenata, curva a raggio costante, dosso (per la moto: dosso ripetuto, per mostrare l'impacchettamento).
-- **4 casi con malfunzionamento**: 2 per l'auto (convergenza errata dopo urto, molla posteriore cedimento), 2 per la moto (SAG sbagliato per il peso del pilota, estensione troppo chiusa).
-- **Modalità**: Esplora (cursori liberi), Guidata (i 4 casi, con cursore di correzione parziale), Verifica (le 3 prove con numeri calcolati dal modello fisico).
+Non ci sono ancora la modalità Verifica con punteggio e l'area docente.
 
-## Convenzione dei segni
+## Tastiera
 
-Dichiarata in `js/suspkinematics.js`: assi X laterale, Y verticale, Z longitudinale; camber negativo = ruota inclinata in alto verso l'interno; toe positivo = convergenza; caster positivo = asse di sterzo inclinato verso il retro in alto.
+In officina: W e S beccheggio, A e D rollio o piega, Q ed E su e giù, frecce per lo sterzo. Si possono tenere premuti insieme.
+Durante la prova: spazio pausa, R ripeti, L rallentatore, C telecamera, frecce avanti e indietro.
 
-## Fisica e verifica
+## Segni
 
-Le formule (trasferimento di carico, rigidezza pneumatico/carico, gradiente di sottosterzo, piega moto, massa-molla-smorzatore) sono in `js/vehdyn.js`, senza dipendenze da Three.js. Sono verificate con numeri reali in `verify/verify.mjs`:
+Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta della ruota verso l'esterno. Convergenza positiva: parte davanti verso l'interno. Incidenza positiva: parte alta dell'asse di sterzo all'indietro.
 
-    node verify/verify.mjs
+## Che cosa è semplificato
 
-Risultati dell'ultima verifica: tutte le prove tornano (somma dei carichi = peso; più rigidezza antirollio davanti aumenta il sottosterzo; frequenza propria scocca nel range 1-1.5 Hz; piega teorica e piega da modello coerenti entro una piccola correzione dovuta alla corona del pneumatico).
+- Bracci, boccole e telai sono rigidi; non c'è aerodinamica; i freni non bloccano le ruote.
+- Moto: niente effetto giroscopico né tiro catena. Sbacchettamento (wobble) e serpeggiamento (weave) non sono simulati.
+- Il consumo delle gomme è una stima indicativa.
+- Tutti i valori sono didattici: vanno controllati dai docenti di laboratorio.
 
-Semplificazioni dichiarate: nessuna elasto-cinematica delle boccole, nessuna aerodinamica, un solo parametro di sensibilità al carico per il pneumatico, nessun modello dinamico di wobble/weave della moto (solo accennati nel testo).
+## File da correggere
 
-## File
+- `js/dati.js`: misure, masse, rigidezze, tolleranze
+- `js/casi.js`: testi e valori dei casi
+- `js/grandezze.js`: spiegazioni di angoli e misure
+- `js/esiti.js`: frasi che descrivono le prove
 
-- `js/suspkinematics.js`: cinematica delle sospensioni dai punti di attacco reali (auto) e geometria forcella (moto)
-- `js/vehdyn.js`: fisica verticale, trasferimento di carico, pneumatico, sottosterzo/sovrasterzo, piega moto
-- `js/car3d.js`, `js/moto3d.js`: geometria 3D, aggiornata dalla stessa cinematica usata per i numeri
-- `js/cases.js`: i 4 casi con malfunzionamento
-- `js/tests.js`: le 3 prove di guida
-- `js/app.js`: interfaccia e collegamento di tutto
-- `js/vendor/`: Three.js e utilità (licenza MIT), copiate dall'altro repository dell'autore
-- `verify/verify.mjs`: verifica numerica della fisica (da lanciare con Node, non fa parte del sito)
+Gli altri: `js/fisica/` calcoli, `js/grafica/` modelli e scena, `js/officina/` carrozzeria e officina copiate dal Banco diagnosi officina, `js/app.js` interfaccia, `js/vendor/` Three.js (licenza MIT).
 
-## Prova in locale
+## Controlli e prova in locale
 
-Dalla cartella del progetto:
+    npm test                     # controlli numerici (serve Node)
+    python3 -m http.server 8000  # poi apri http://localhost:8000
 
-    python3 -m http.server 8000
+## GitHub Pages
 
-poi apri http://localhost:8000
-
-## Pubblicazione su GitHub Pages
-
-Il repository è attualmente **privato**: GitHub Pages gratuito richiede un repository pubblico. Per pubblicarlo: rendi il repository pubblico (Settings → General → Danger Zone → Change visibility), poi Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.
-
-## Prossime fasi
-
-Altre sospensioni (quadrilateri anteriori, ponte rigido, multilink...), altri fenomeni (bump steer più completo, effetto giroscopico moto), tutti i casi previsti dalla specifica, poi modalità Verifica con punteggio e area docente (riusata dall'altra app).
+Settings -> Pages -> Deploy from a branch -> `main` -> `/ (root)` -> Save. Con un account gratuito il repository deve essere pubblico.

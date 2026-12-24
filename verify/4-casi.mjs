@@ -1,0 +1,8 @@
+import { CASI } from '../js/casi.js'; import { Auto, provaAuto, regolazioniAuto } from '../js/fisica/auto.js'; import { Moto, provaMoto, regolazioniMoto } from '../js/fisica/moto.js'; import { ok, sez, fine } from './base.mjs';
+const mix = (a, b, k) => Array.isArray(a) ? a.map((x, i) => mix(x, b[i], k)) : typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(q => [q, mix(a[q], b[q], k)])) : a + (b - a) * k;
+const segno = { a1: e => Math.abs(e.devRett), a2: e => e.emax[2], m1: e => 90 - e.limite, m2: e => e.impacco };
+for (const c of CASI) { sez(c.id + ' ' + c.causa); const auto = c.veicolo === 'auto', nuovo = auto ? regolazioniAuto : regolazioniMoto, g = nuovo(); c.guasto(g); const buono = nuovo(); if (c.id === 'm1') buono.precarico = [15 + 8, 13 + 10];
+  const r = [0, .5, 1].map(k => { const q = mix(g, buono, k), p = c.pilota, e = (auto ? provaAuto : provaMoto)(c.prova.tipo, q, { ...c.prova.opz, ...(p ? { pilota: p } : {}) }).esito, b = (auto ? new Auto(q) : new Moto(q, { pilota: p })).banco(); return { v: segno[c.id](e), rip: c.riparato(b, q), e, b }; });
+  ok('guasto riconosciuto al banco', !r[0].rip); ok('a metà non è ancora riparato', !r[1].rip); ok('riparato con i valori giusti', r[2].rip); const f = (r[0].v - r[1].v) / (r[0].v - r[2].v); ok('a metà migliora in parte', f > .2 && f < .9, r.map(q => q.v.toFixed(2)).join(' → '));
+  if (c.id === 'a2') ok('tocca il tampone solo con il guasto', r[0].e.emax[2] > 75 && r[2].e.emax[2] < 75); if (c.id === 'm1') ok('la pedana tocca solo con il guasto', !!r[0].e.tocca && !r[2].e.tocca, r.map(q => q.e.piega.toFixed(1) + '°/' + q.e.limite.toFixed(1) + '°').join(' → ') + ' SAG ' + r.map(q => q.b.sagPilota.map(x => x.toFixed(0)).join('/')).join(' → ')); }
+fine();

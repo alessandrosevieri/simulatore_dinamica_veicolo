@@ -1,61 +1,29 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dinamica del veicolo</title>
-<meta name="claude:search" content="Simulatore didattico 3D di dinamica del veicolo (auto e moto): sospensioni, angoli caratteristici (camber, convergenza, incidenza, avancorsa...), trasferimento di carico, sottosterzo/sovrasterzo, equilibrio in piega. Prove di guida e casi con malfunzionamento. Aspetto da videogioco di officina.">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/stile.css">
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <main class="app">
   <section class="stage" aria-label="Scena 3D">
-    <canvas id="scene" tabindex="0" aria-label="Scena 3D: trascina per ruotare, rotellina per avvicinarti"></canvas>
+    <canvas id="scena" tabindex="0" aria-label="Scena 3D: trascina per ruotare, rotellina o due dita per avvicinarti"></canvas>
     <div id="marks"></div>
-
-    <div class="job">
-      <div class="job-h"><b id="jobTitle">Esplora</b><span id="vehTag">Auto</span></div>
-      <p id="jobText">Scegli un veicolo e una vista. Muovi i cursori a destra per cambiare gli angoli e vedere come si muove il veicolo.</p>
+    <div class="job" id="job" hidden><b id="jobT"></b><p id="jobP"></p></div>
+    <div class="views" id="viste" role="group" aria-label="Viste"></div>
+    <div class="toast" id="msg" role="status" hidden><span></span><button aria-label="Chiudi">×</button></div>
+    <div class="linea" id="linea" hidden><span>Salvata</span><span>Ora</span></div>
+    <div class="player" id="player" hidden>
+      <button id="play" aria-label="Avvia o ferma">▶</button><button id="rip" title="Ripeti (R)">Ripeti</button><button id="lento" aria-pressed="false" title="Rallentatore (L)">Rallenta</button>
+      <input type="range" id="tempo" min="0" max="1" step=".001" value="0" aria-label="Posizione nella prova"><output id="leggi"></output>
+      <div class="cams" id="cams" role="group" aria-label="Telecamera"></div>
     </div>
-
-    <div class="views" id="views" role="group" aria-label="Viste">
-      <button data-v="full" aria-pressed="true">Veicolo intero</button>
-      <button data-v="corner">Sospensione al banco</button>
-      <button data-v="bench">Banco assetto</button>
-      <button data-v="road">Prova su strada</button>
-    </div>
-
-    <div class="hint" id="hint" role="status" hidden><span></span></div>
-
-    <div class="bench" id="benchPanel" hidden></div>
-
-    <div class="load" id="load">Preparo la scena…</div>
+    <div class="load" id="load">Preparo l'officina…</div>
   </section>
-
-  <aside class="side">
-    <header><h1>Dinamica del veicolo</h1><span id="modeTag" class="badge good">Esplora</span></header>
-
-    <label class="wide">Veicolo
-      <select id="vehSel">
-        <option value="car">Auto — McPherson + quadrilateri</option>
-        <option value="moto">Moto — forcella rovesciata + monoammortizzatore</option>
-      </select>
-    </label>
-
-    <div class="tabs" role="tablist" aria-label="Modalità">
-      <button data-m="explore" role="tab" aria-selected="true">Esplora</button>
-      <button data-m="guided" role="tab" aria-selected="false">Guidata</button>
-      <button data-m="test" role="tab" aria-selected="false">Verifica</button>
-    </div>
-
-    <div id="panelExplore"></div>
-    <div id="panelGuided" hidden></div>
-    <div id="panelTest" hidden></div>
-
-  </aside>
+  <aside class="side" id="side"></aside>
 </main>
-
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
