@@ -26,7 +26,7 @@ export function decodifica(testo) {
 export function prepara(def, codice, extra = {}) { const o = [...def.casi]; if (def.mescola) for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return { def, codice, ordine: o, stato: 'attesa', fatti: [], uscite: [], inizio: null, fine: null, volte: 1, ...extra }; }
 export const resta = (p, adesso = Date.now()) => p.def.minuti && p.inizio != null ? Math.max(0, Math.ceil((p.inizio + p.def.minuti * 60000 - adesso) / 1000)) : null;
 /** registra la consegna di un veicolo */
-export function consegnato(p, v, reg, adesso = Date.now()) { v.fine = adesso; v.esito = valuta(v, reg, adesso); p.fatti.push(v); p.stato = p.fatti.length < p.ordine.length ? 'tra' : 'fine'; if (p.stato === 'fine') p.fine = adesso; }
+export function consegnato(p, v, reg, adesso = Date.now()) { v.fine = adesso; v.consegnata = JSON.parse(JSON.stringify(reg)); v.esito = valuta(v, reg, adesso); p.fatti.push(v); p.stato = p.fatti.length < p.ordine.length ? 'tra' : 'fine'; if (p.stato === 'fine') p.fine = adesso; }
 /** chiusura anticipata, per 'tempo' o per 'uscite': i veicoli non consegnati valgono zero */
 export const chiudi = (p, motivo, adesso = Date.now()) => { p.stato = 'fine'; p.fine = motivo === 'tempo' ? Math.min(adesso, p.inizio + p.def.minuti * 60000) : adesso; p.chiusa = motivo; rientra(p, p.fine); };
 

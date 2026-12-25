@@ -65,3 +65,8 @@ input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--raise
 .ris td:not(:first-child),.ris th:not(:first-child){white-space:normal;text-align:right}
 @media (max-width:760px){.passo,#lezione,.passo label{scroll-margin-top:max(58vh,340px)}}
 @media print{#scheda.solo-stampa{margin:0;display:block}#scheda .risp{white-space:pre-wrap;border-left:2px solid #999;padding-left:8px}#scheda .vuota{border-bottom:1px solid #999;height:22px;margin:0}#scheda h3{margin:12px 0 2px}#scheda table{margin:10px 0}}
+.segnala{position:absolute;left:14px;top:14px;z-index:4;background:rgba(29,32,34,.94);font-size:14px;padding:8px 12px}.job{top:62px}
+.segn-velo{position:fixed;inset:0;z-index:60;background:rgba(15,17,18,.72);display:grid;place-items:center;padding:14px;overflow:auto}.finestra{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;width:min(480px,100%);max-height:100%;overflow:auto}.finestra h2{font-size:19px;margin:0 0 6px}.finestra p{margin:0 0 10px}.finestra textarea,.finestra select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin-top:4px;resize:vertical}
+.cartella .segn{border-top:1px solid var(--line);padding:8px 0;font-size:14px}.segn span{color:var(--dim);font-size:13px}.segn p{margin:3px 0;overflow-wrap:anywhere}.cartella summary{padding:8px 0}
+@media (max-width:760px){.segnala{left:8px;top:8px;font-size:13px;padding:7px 9px}.job{top:50px}}
+@media print{.segn-velo{display:none!important}}
