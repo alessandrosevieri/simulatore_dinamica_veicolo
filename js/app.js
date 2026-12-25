@@ -10,6 +10,8 @@ import { D, G, clamp } from './fisica/vettori.js';
 import { GRANDEZZE, REGISTRI, RUOTA, centro, limiti, num } from './grandezze.js';
 import { casiDi, daSistemare } from './casi.js';
 import { INFO } from './variabili.js';
+import { posaMossa } from './lezioni-stato.js';
+import { creaLezioni } from './lezioni-ui.js';
 import * as Ver from './verifica.js';
 import * as Pr from './prova.js';
 import { Guardia } from './guardia.js';
@@ -35,12 +37,12 @@ const OSSERVA = {
   scossa: ['', 'Sbacchettamento (wobble): lo sterzo trema veloce. Serpeggiamento (weave): ondeggia tutta la moto, più piano. Prova a cambiare velocità, ammortizzatore di sterzo, cuscinetti e bauletto.']
 };
 const nuoveOpz = () => ({ auto: { tipo: 'frenata', v: { frenata: 70, curva: 60, dosso: 40, accelerazione: 5, slalom: 45, corsia: 70, buca: 40, vento: 110, libero: 80 }, fondo: 'asciutto', carico: 'nessuno', R: 60, dec: .8, h: .06, acc: .45, motrici: 'ant', passo: 18, vento: 80, buca: .07 }, moto: { tipo: 'frenata', v: { frenata: 70, curva: 50, dosso: 30, accelerazione: 18, slalom: 40, corsia: 60, buca: 40, vento: 90, scossa: 110, libero: 70 }, fondo: 'asciutto', pilota: 75, passeggero: 0, bauletto: 0, R: 40, dec: .8, h: .03, acc: .7, passo: 16, vento: 60, buca: .06 } });
-const S = { v: 'auto', modo: 'esplora', vista: 'intero', ruota: 0, g: { auto: 'campanatura', moto: 'cannotto' }, ex: 1, corpo: 'piena', reg: nuovoReg(), man: { su: 0, be: 0, ro: 0, st: 0, la: 0 }, opz: nuoveOpz(), caso: null, sugg: 0, ver: null, usciti: [], doc: null, prova: null, esito: null, prima: null, run: null, storia: [], num: 0, sin: null, des: null, affianca: false, t: 0, play: false, lento: false, voce: 'carico', moto_c: 'uguale', aperti: { tipo: false, mis: true, reg: false, muovi: false, prova: true } };
+const S = { v: 'auto', modo: 'esplora', vista: 'intero', ruota: 0, g: { auto: 'campanatura', moto: 'cannotto' }, ex: 1, corpo: 'piena', reg: nuovoReg(), man: { su: 0, be: 0, ro: 0, st: 0, la: 0 }, opz: nuoveOpz(), caso: null, sugg: 0, ver: null, usciti: [], doc: null, prova: null, lez: null, livLez: 0, esito: null, prima: null, run: null, storia: [], num: 0, sin: null, des: null, affianca: false, t: 0, play: false, lento: false, voce: 'carico', moto_c: 'uguale', aperti: { tipo: false, mis: true, reg: false, muovi: false, prova: true } };
 let mod, vis, rifMis; const scena = new Scena($('#scena'), $('#marks'));
 
 /* ---------- modello corrente ---------- */
 /** in Verifica, fino alla consegna: niente colori, spiegazioni e giudizi; un valore si legge solo dopo averlo misurato */
-const lavoro = () => S.modo !== 'esplora', cieco = () => S.modo === 'verifica' && !!S.ver && !S.ver.esito, letta = id => !cieco() || S.ver.misure.includes(id);
+const lavoro = () => S.modo === 'guidata' || S.modo === 'verifica', cieco = () => S.modo === 'verifica' && !!S.ver && !S.ver.esito, letta = id => !cieco() || S.ver.misure.includes(id);
 const LEGGE = { pres: ['pressione'], com0: ['compr'], com1: ['compr'], est0: ['est'], est1: ['est'], all: ['allineamento'], serr: ['gioco', 'stretti'] }, leggibile = id => (LEGGE[id] || []).every(letta), DAMIS = 'da misurare';
 const reg = () => S.reg[S.v], opz = () => S.opz[S.v], auto = () => S.v === 'auto', pilota = () => S.caso?.pilota ?? opz().pilota;
 function ricalcola() {
@@ -52,8 +54,7 @@ function disegno() {
   if (vis?.k !== k) { const a = reg().angoli.map(q => { const lim = g === 'incidenza' ? 16 : 11, v = { ...q }; v[g] = clamp(v[g] * S.ex, -lim, lim); return v; }), o = Object.create(mod); o.k = k; o.ang = mod.ang.map((q, i) => new Angolo(q.g, q.s, q.nom, q.R).regola(a[i])); o.asse = TIPI_AUTO[reg().tipo].reg ? new Asse(reg().tipo, a.slice(2)) : mod.asse; vis = o; } return vis;
 }
 function posaFerma() {
-  const f = mod.fermo, m = S.man; if (auto()) { const y = f.y - m.su, th = f.th + m.be * D, ph = f.ph + m.ro * D, e = f.zu.map((z, i) => clamp(z - (y - ((i < 2 ? 1 : -1) * AUTO.passo / 2 - mod.zg) * th + (i % 2 ? -1 : 1) * AUTO.carreggiata / 2 * ph), -.1, .1)); return { ...f, y, th, ph, e }; }
-  const p = [clamp(f.p[0] + m.su + m.be / 100, 0, mod.corsa[0]), clamp(f.p[1] + m.su - m.be / 100, 0, MOTO.corsa[1])]; return { ...f, ...mod.posaCorse(p) };
+  return posaMossa(mod, S.man, auto());
 }
 const mosso = () => Object.entries(S.man).some(([k, v]) => k !== 'st' && Math.abs(v) > 1e-6);
 
@@ -71,10 +72,12 @@ const scelta = (id, nome, voci, sel) => `<label class="s">${nome}<select id="${i
 const sezione = (id, t, c) => `<details id="d-${id}" data-d="${id}"${S.aperti[id] ? ' open' : ''}><summary>${t}</summary><div>${c}</div></details>`;
 const it = (x, d) => (Math.abs(x) < .5 * 10 ** -d ? 0 : x).toFixed(d).replace('.', ',').replace('-', '−'), kmh = v => v + ' km/h', perc = v => Math.round(v * 100) + '%';
 
+const MODI = [['esplora', 'Esplora'], ['lezioni', 'Lezioni'], ['guidata', 'Guidata'], ['verifica', 'Verifica']];
 function pannello() {
   if (S.doc || (S.prova && !S.ver)) { $('#side').innerHTML = '<h1>Dinamica del veicolo</h1>' + (S.doc ? docente() : paginaProva()); collega(); viste(); return; }
-  const g = lavoro(), fine = !!S.ver?.esito; $('#side').innerHTML = `<h1>Dinamica del veicolo</h1>${S.prova ? testata() : segm('veh', [['auto', 'Auto'], ['moto', 'Moto']], S.v) + segm('modo', [['esplora', 'Esplora'], ['guidata', 'Guidata'], ['verifica', 'Verifica']], S.modo)}
-    ${g && !S.caso ? (S.modo === 'verifica' ? inizio() : clienti()) : `${fine ? scheda() : cieco() ? incarico() : g ? cliente() : ''}${g ? '' : sezione('tipo', 'Tipo di sospensione', tipi())}${sezione('mis', auto() ? 'Banco assetto: misure' : 'Banco: misure', misure())}${fine ? '' : sezione('reg', 'Regolazioni', regolazioni())}${g ? '' : sezione('muovi', auto() ? 'Muovi la scocca' : 'Muovi le sospensioni', muovi())}${sezione('prova', 'Prova su strada', prova())}${cieco() ? conclusione() : ''}`}${S.prova || cieco() || !areaDoc() ? '' : '<div class="blocco piede"><button id="apridoc">Area docente</button></div>'}`;
+  if (S.modo === 'lezioni' && !S.lez) { $('#side').innerHTML = `<h1>Dinamica del veicolo</h1>${segm('veh', [['auto', 'Auto'], ['moto', 'Moto']], S.v)}${segm('modo', MODI, S.modo)}${lezioni.elenco()}`; collega(); viste(); return; }
+  const g = lavoro(), fine = !!S.ver?.esito; $('#side').innerHTML = `<h1>Dinamica del veicolo</h1>${S.prova ? testata() : (S.lez ? '' : segm('veh', [['auto', 'Auto'], ['moto', 'Moto']], S.v)) + (S.lez ? '' : segm('modo', MODI, S.modo))}
+    ${g && !S.caso ? (S.modo === 'verifica' ? inizio() : clienti()) : `${S.lez ? lezioni.blocco() : fine ? scheda() : cieco() ? incarico() : g ? cliente() : ''}${g ? '' : sezione('tipo', 'Tipo di sospensione', tipi())}${sezione('mis', auto() ? 'Banco assetto: misure' : 'Banco: misure', misure())}${fine ? '' : sezione('reg', 'Regolazioni', regolazioni())}${g ? '' : sezione('muovi', auto() ? 'Muovi la scocca' : 'Muovi le sospensioni', muovi())}${sezione('prova', 'Prova su strada', prova())}${cieco() ? conclusione() : ''}`}${S.prova || S.lez || cieco() || !areaDoc() ? '' : '<div class="blocco piede"><button id="apridoc">Area docente</button></div>'}`;
   collega(); aggiornaMisure(); viste();
 }
 const clienti = () => `<div class="blocco"><h2>Chi aspetta in officina</h2>${casiDi(S.v).map((c, i) => `<button class="caso" data-caso="${c.id}"><b>Cliente ${i + 1}</b><span>${c.segnalazione}</span></button>`).join('')}<p class="nota">Ascolta il cliente, prova il veicolo, misura e correggi. Puoi seguire l'ordine che vuoi.</p></div>`;
@@ -159,7 +162,7 @@ function collegaDoc() {
   $('#ptit').oninput = e => { d.titolo = e.target.value; uscita(); }; for (const [id, k, f] of [['pmin', 'minuti', Number], ['pmes', 'mescola', x => !!+x], ['psol', 'soluzioni', x => !!+x], ['ppen', 'penalita', Number], ['pmax', 'massimo', Number]]) $('#' + id).onchange = e => { d[k] = f(e.target.value); uscita(); }; uscita();
 }
 /** alcuni visualizzatori bloccano la stampa: in quel caso lo diciamo */
-function stampa() { let ok = false; const f = () => { ok = true; }; addEventListener('beforeprint', f, { once: true }); try { print(); } catch { /* bloccata */ } setTimeout(() => { removeEventListener('beforeprint', f); if (!ok) dillo('Qui la stampa è bloccata. Usa «Copia il testo» e incollalo in un documento.', '#copia'); }, 400); }
+function stampa(alt = '#copia') { let ok = false; const f = () => { ok = true; }; addEventListener('beforeprint', f, { once: true }); try { print(); } catch { /* bloccata */ } setTimeout(() => { removeEventListener('beforeprint', f); if (!ok) dillo('Qui la stampa è bloccata. Usa «Copia il testo» e incollalo in un documento.', alt); }, 400); }
 async function copiaTesto(t, bene) { let ok = true; try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); } dillo(ok ? bene : 'Copia bloccata da questo visualizzatore: seleziona il testo e copialo a mano.'); }
 function copiaScheda() {
   const p = S.prova, sol = !p || p.def.soluzioni, uno = (v, c) => [`Il cliente diceva: ${c.segnalazione}`, ...v.esito.righe.map(([n, q, m, x]) => `${n}: ${q}/${m}${sol ? '. ' + x : ''}`), ...(sol ? [`Causa: ${c.causa}`] : []), `Attività: ${attivita(v)}`], tot = t => `Totale: ${t}/100, voto indicativo ${votoDi(t)}`, data = x => `Data: ${new Date(x).toLocaleString('it-IT')}`;
@@ -230,8 +233,8 @@ function esitoProva() {
 }
 
 /* ---------- eventi del pannello ---------- */
-let attesa = 0; const superata = () => { if (S.run) S.run.vecchia = true; const e = $('#vecchia'); if (e) e.hidden = false; };
-const cambiaReg = p => { if (cieco()) Ver.regola(S.ver, p); superata(); S.esito = null; attesa ||= requestAnimationFrame(() => { attesa = 0; ricalcola(); aggiornaMisure(); conseguenze(); }); };
+let attesa = 0; const superata = () => { requestAnimationFrame(() => lezioni.aggiorna()); if (S.run) S.run.vecchia = true; const e = $('#vecchia'); if (e) e.hidden = false; };
+const cambiaReg = p => { if (cieco()) Ver.regola(S.ver, p); superata(); S.esito = null; attesa ||= requestAnimationFrame(() => { attesa = 0; ricalcola(); aggiornaMisure(); conseguenze(); lezioni.aggiorna(); }); };
 /** ricorda le misure prima di toccare una variabile, per mostrare che cosa è cambiato insieme a lei */
 function iniziaTocco(id) { const k = id + S.ruota + S.v; if (S.tocca?.k === k) return; $$('.cons').forEach(c => { c.innerHTML = ''; }); S.tocca = { k, id, b: mod.banco() }; }
 const SOGLIA = { '°': .05, ' mm': 1, ' g': .02, '%': 2, ' bar': .05, ' giri': .02 };
@@ -243,18 +246,19 @@ function conseguenze() {
 }
 function lega(id, fn, testo) { const e = $('#' + id); if (!e) return; e.addEventListener('input', () => { iniziaTocco(id); const v = e.type === 'range' ? +e.value : e.value; fn(v); if (testo) $(`#${id}-o`).value = leggibile(id) ? testo(v) : DAMIS; }); }
 function collega() {
-  $$('#side details[data-d]').forEach(d => d.addEventListener('toggle', () => { S.aperti[d.dataset.d] = d.open; if (d.dataset.d === 'tipo') curve(); }));
+  $$('#side details[data-d]').forEach(d => d.addEventListener('toggle', () => { if (!d.isConnected) return; S.aperti[d.dataset.d] = d.open; if (d.dataset.d === 'tipo') curve(); }));
   const cambiaTipo = (campo, ruota) => v => { const r = reg(); r[campo] = v; if (campo === 'tipo') for (const i of [2, 3]) r.angoli[i] = { ...TIPI_AUTO[v].nom }; S.ruota = ruota; if (S.vista !== 'strada') S.vista = 'sospensione'; if (S.run) S.run.vecchia = true; S.tocca = null; ricalcola(); applica(); const y = $('#side').scrollTop; pannello(); $('#side').scrollTop = y; };
   lega('tp', auto() ? cambiaTipo('tipo', 2) : cambiaTipo('post', 1)); lega('ta', cambiaTipo('ant', 0)); lega('mc', v => { S.moto_c = v; curve(); }); curve();
   $$('#veh button').forEach(b => b.onclick = () => { if (b.dataset.k !== S.v && lascia(b)) { S.ver = null; S.v = b.dataset.k; S.caso = null; S.reg = nuovoReg(); svuota(); S.ruota = 0; S.man = { su: 0, be: 0, ro: 0, st: 0, la: 0 }; S.prima = null; S.ex = 1; if (S.vista === 'strada') S.vista = 'intero'; ricalcola(); applica(); pannello(); } });
+  lezioni.collega();
   $$('#modo button').forEach(b => b.onclick = () => { if (b.dataset.k !== S.modo && lascia(b)) { S.modo = b.dataset.k; esci(); } });
-  $$('.caso').forEach(b => b.onclick = () => apri(casiDi(S.v).find(c => c.id === b.dataset.caso)));
+  $$('[data-caso]').forEach(b => b.onclick = () => apri(casiDi(S.v).find(c => c.id === b.dataset.caso)));
   $$('#ruo button').forEach(b => b.onclick = () => { S.ruota = +b.dataset.k; applica(); pannello(); });
   $$('tr[data-g]').forEach(t => t.onclick = () => { const q = t.dataset.g, d = GRANDEZZE[S.v].find(x => x.id === q); if (cieco()) Ver.misura(S.ver, q); S.g[S.v] = q; S.ex = 1; if (d.ant && S.ruota > 1) S.ruota -= 2; if (S.vista === 'strada') S.vista = 'banco'; applica(); pannello(); });
   if ($('#spiega')) spiega(); if (!mod) return; const r = reg(), i = S.ruota, o = opz();
   if (auto()) { for (const k of ['campanatura', 'convergenza', 'incidenza']) lega(k, v => { r.angoli[i][k] = v; if (S.g.auto !== k) { S.g.auto = k; S.ex = 1; const inf = $('tr.info'); $$('tr[data-g]').forEach(t => { const x = t.dataset.g === k; t.classList.toggle('scelta', x); if (x && inf) t.after(inf); }); if (cieco() && !letta(k)) { if (inf) inf.remove(); } else spiega(); } cambiaReg(); }); lega('pres', v => { r.pressione[i] = v; cambiaReg(); }, v => it(v, 1) + ' bar'); lega('boc', v => { r.boccola[i] = v; cambiaReg(); }, v => it(v, 1) + ' mm'); lega('elet', v => { r.elettronici = !!v; cambiaReg(); }); lega('ced', v => { r.cedimento[i] = v / 1000; cambiaReg(); }, v => v + ' mm'); lega('amm', v => { r.amm[i] = v; cambiaReg(); }, perc); for (const k of [0, 1]) { lega('ar' + k, v => { r.antirollio[k] = v; cambiaReg(); }, perc); lega('as' + k, v => { r.assetto[k] = v / 1000; cambiaReg(); }, v => v + ' mm'); } }
   else { for (const k of [0, 1]) { lega('pre' + k, v => { r.precarico[k] = v; cambiaReg(); }, v => v + ' mm'); lega('com' + k, v => { r.compressione[k] = v; cambiaReg(); }, v => it(v, 2)); lega('est' + k, v => { r.estensione[k] = v; cambiaReg(); }, v => it(v, 2)); } for (const [id, k, f] of [['amms', 'ammSterzo', v => it(v, 1)], ['all', 'allineamento', v => it(v, 1) + ' mm'], ['oli', 'olio', perc], ['squ', 'squadrata', v => Math.round(v * 40) + ' mm'], ['gri', 'grippato', perc]]) lega(id, v => { r[k] = v; cambiaReg(); }, f); lega('mof', v => { r.molla[0] = v; cambiaReg(); }, perc); lega('serr', v => { r.stretti = Math.max(0, v); r.gioco = Math.max(0, -v); cambiaReg(); }, SERR); lega('sfi', v => { r.sfilamento = v; cambiaReg(); }, v => v + ' mm'); }
-  for (const [k, , , , , f] of MUOVI[S.v]) lega('man-' + k, v => { S.man[k] = v; if (S.vista === 'strada') { S.vista = 'intero'; applica(); viste(); } aggiornaMisure(); }, f);
+  for (const [k, , , , , f] of MUOVI[S.v]) lega('man-' + k, v => { S.man[k] = v; if (S.vista === 'strada') { S.vista = 'intero'; applica(); viste(); } aggiornaMisure(); lezioni.aggiorna(); }, f);
   const cl = (id, fn) => { const e = $('#' + id); if (e) e.onclick = fn; };
   cl('fermo', () => { for (const k in S.man) S.man[k] = 0; pannello(); }); cl('ripr', () => { S.reg[S.v] = nuovoReg()[S.v]; if (S.run) S.run.vecchia = true; ricalcola(); requestAnimationFrame(pannello); });
   cl('cmolla', () => { r.cedimento[i] = 0; r.molla[i] = 1; cambiaReg('molla.' + i); dillo(`Molla ${RUOTA.auto[i].toLowerCase()} sostituita.`); requestAnimationFrame(pannello); }); cl('camm', () => { r.amm[i] = 1; cambiaReg('amm.' + i); dillo(`Ammortizzatore ${RUOTA.auto[i].toLowerCase()} sostituito.`); requestAnimationFrame(pannello); });
@@ -274,7 +278,7 @@ function conclude() {
   if (S.prova) return chiudiVeicolo(); v.fine = Date.now(); v.esito = Ver.valuta(v, reg(), v.fine); $('#msg').hidden = true; if (v.esito.riparato && S.run && !S.run.vecchia) S.esito = true; S.aperti.mis = false; S.aperti.prova = false; if (S.vista === 'strada') S.vista = 'intero'; applica(); pannello(); $('#side').scrollTop = 0; $('#scheda').scrollIntoView({ block: 'start' });
 }
 function apri(c) { S.caso = c; S.reg = nuovoReg(); c.guasto(S.reg[S.v]); S.sugg = 0; S.esito = null; svuota(); S.ruota = 0; S.vista = 'intero'; for (const k in S.man) S.man[k] = 0; ricalcola(); S.prima = mod.banco(); applica(); pannello(); $('#side').scrollTop = 0; if (!S.ver) dillo('Comincia dalla prova: premi «Prova il veicolo» nel pannello.', '#vai'); }
-function esci() { S.caso = S.ver = null; S.reg = nuovoReg(); svuota(); S.prima = S.esito = null; if (S.vista === 'strada') S.vista = 'intero'; for (const k in S.man) S.man[k] = 0; ricalcola(); applica(); pannello(); }
+function esci() { S.caso = S.ver = S.lez = null; S.reg = nuovoReg(); svuota(); S.prima = S.esito = null; if (S.vista === 'strada') S.vista = 'intero'; for (const k in S.man) S.man[k] = 0; ricalcola(); applica(); pannello(); }
 function consegna() {
   const manca = daSistemare(S.caso, mod.banco(), reg()); if (manca.length) { dillo(S.run ? `Non è ancora a posto: ${manca.length === 1 ? 'una misura è' : manca.length + ' misure sono'} fuori norma. Controlla i valori rossi, oppure chiedi un suggerimento.` : 'Il difetto c\'è ancora. Non hai provato il veicolo: comincia da lì.', S.run ? '#d-mis' : '#vai'); return; }
   if (!S.run || S.run.vecchia) { dillo('Le misure ora sono giuste. Prima di consegnare ripeti la prova su strada.', '#vai'); return; }
@@ -285,8 +289,13 @@ function esegui() {
   $('#msg').hidden = true;
   const o = opz(), c = S.caso, prec = S.run; const r = copia(reg()), t = c ? c.prova.tipo : o.tipo, q = c ? { ...c.prova.opz, ...(c.pilota ? { pilota: c.pilota } : {}) } : { ...o, v: o.v[t] };
   S.run = (auto() ? provaAuto : provaMoto)(t, r, q); S.run.n = ++S.num; S.run.reg = r; S.storia.push(S.run); if (S.storia.length > 8) S.storia.splice(c ? 1 : 0, 1);
-  S.des = S.run; S.sin = c ? S.storia[0] : [...S.storia].reverse().find(x => x !== S.run && x.tipo === t) || S.storia.at(-2) || null; S.affianca = !!(c && prec); S.vista = 'strada'; S.t = 0; S.play = true; if (c && t === 'dosso') S.voce = 'esc'; S.voce = t === 'scossa' ? 'sterzo' : t === 'buca' || t === 'dosso' ? 'esc' : !auto() && ['curva', 'slalom', 'corsia'].includes(t) ? 'rollio' : S.voce; if (t === 'libero') S.voce = 'sterzo'; applica(); const y = $('#side').scrollTop; pannello(); $('#side').scrollTop = y;
+  S.des = S.run; S.sin = c ? S.storia[0] : [...S.storia].reverse().find(x => x !== S.run && x.tipo === t) || S.storia.at(-2) || null; S.affianca = !!(c && prec); S.vista = 'strada'; S.t = 0; S.play = true; if (c && t === 'dosso') S.voce = 'esc'; S.voce = t === 'scossa' ? 'sterzo' : t === 'buca' || t === 'dosso' ? 'esc' : !auto() && ['curva', 'slalom', 'corsia'].includes(t) ? 'rollio' : S.voce; if (t === 'libero') S.voce = 'sterzo'; if (lezioni.provata(S.run)) { if (S.lez.k > 1) S.affianca = true; applica(); pannello(); lezioni.mostraRisposta(); return; }
+  applica(); const y = $('#side').scrollTop; pannello(); $('#side').scrollTop = y;
 }
+const lezioni = creaLezioni({ S, $, $$, esc, dillo: (...a) => dillo(...a), pannello: () => pannello(), esegui: () => esegui(), stampa: () => stampa('#copialez'), copia: (...a) => copiaTesto(...a), ricalcola: () => ricalcola(),
+  azzera() { S.caso = S.ver = null; S.reg = nuovoReg(); S.opz = nuoveOpz(); svuota(); S.prima = null; S.ruota = 0; S.ex = 1; S.vista = 'intero'; for (const k in S.man) S.man[k] = 0; ricalcola(); },
+  archivia(r) { r.n = ++S.num; S.storia.push(r); S.sin = S.des; S.des = S.run = r; },
+  ridisegna(tieni) { applica(); const y = $('#side').scrollTop; pannello(); if (tieni) $('#side').scrollTop = y; } });
 let quando; function dillo(t, sel) { const m = $('#msg'); m.hidden = false; m.firstElementChild.textContent = t; clearTimeout(quando); quando = setTimeout(() => m.hidden = true, 7000); if (sel) requestAnimationFrame(() => { const e = $(sel); if (!e) return; if (e.tagName === 'DETAILS') e.open = true; const d = e.closest('details'); if (d) d.open = true; e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); e.classList.remove('lamp'); void e.offsetWidth; e.classList.add('lamp'); }); }
 $('#msg button').onclick = () => $('#msg').hidden = true;
 
@@ -317,7 +326,7 @@ const premuti = new Set(), scrive = e => /INPUT|SELECT|TEXTAREA/.test(e.target.t
 addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || scrive(e)) return; const k = e.key.toLowerCase(); if (k.startsWith('arrow') && e.target.type === 'range') return; if (S.vista === 'strada') { if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('#play').click(); } if (k === 'r') $('#rip').click(); if (k === 'l') $('#lento').click(); if (k === 'c') camera(CAM[(CAM.findIndex(x => x[0] === scena.camS) + 1) % CAM.length][0]); if (k === 'arrowleft' || k === 'arrowright') { S.play = false; S.t = clamp(S.t + (k === 'arrowleft' ? -.02 : .02), 0, durata()); } return; } if ('wasdqe'.includes(k) || k.startsWith('arrow')) { premuti.add(k); if (k.startsWith('arrow')) e.preventDefault(); } });
 addEventListener('keyup', e => premuti.delete(e.key.toLowerCase())); addEventListener('blur', () => premuti.clear());
 function tasti(dt) {
-  if (!premuti.size || S.modo !== 'esplora' || S.vista === 'strada') return; const p = (a, b) => (premuti.has(a) ? 1 : 0) - (premuti.has(b) ? 1 : 0), M = Object.fromEntries(MUOVI[S.v].map(x => [x[0], x])), va = (k, d) => { if (!d) return; const [, , a, b, , f] = M[k]; S.man[k] = clamp(S.man[k] + d * (b - a) * .5 * dt, a, b); const e = $('#man-' + k); if (e) { e.value = S.man[k]; $(`#man-${k}-o`).value = f(+(+S.man[k]).toFixed(k === 'su' ? 3 : k === 'st' || k === 'la' ? 0 : 1)); } };
+  if (!premuti.size || lavoro() || S.vista === 'strada') return; const p = (a, b) => (premuti.has(a) ? 1 : 0) - (premuti.has(b) ? 1 : 0), M = Object.fromEntries(MUOVI[S.v].map(x => [x[0], x])), va = (k, d) => { if (!d) return; const [, , a, b, , f] = M[k]; S.man[k] = clamp(S.man[k] + d * (b - a) * .5 * dt, a, b); const e = $('#man-' + k); if (e) { e.value = S.man[k]; $(`#man-${k}-o`).value = f(+(+S.man[k]).toFixed(k === 'su' ? 3 : k === 'st' || k === 'la' ? 0 : 1)); } };
   va('be', p('w', 's')); va(auto() ? 'ro' : 'la', auto() ? p('d', 'a') : p('a', 'd')); va('su', p('q', 'e')); va('st', p('arrowleft', 'arrowright')); aggiornaMisure();
 }
 
@@ -349,5 +358,5 @@ function ciclo(ora) {
   } else scena.disegna(dt, [posaOfficina]);
 }
 ricalcola(); applica(); scena.subito(); pannello(); requestAnimationFrame(t => { ultimo = t; ciclo(t); $('#load').hidden = true; });
-{ const k = new URLSearchParams(location.search).get('prova'), d = k && Pr.decodifica(k), x = salvata(), stessa = x && d && x.p.codice === Pr.codifica(d); if (x && (stessa || (!k && inCorso(x.p)))) { if (k) x.p.link = true; riprendi(x); } else if (k && !apriProva(k, { link: true })) dillo('Il link della prova non è completo: chiedi al docente di mandarlo di nuovo.'); }
+{ const k = new URLSearchParams(location.search).get('prova'), d = k && Pr.decodifica(k), x = salvata(), stessa = x && d && x.p.codice === Pr.codifica(d); if (x && (stessa || (!k && inCorso(x.p)))) { if (k) x.p.link = true; riprendi(x); } else if (!k && new URLSearchParams(location.search).get('lezione')) { if (!lezioni.apri(new URLSearchParams(location.search).get('lezione'))) dillo('Questa lezione non esiste. Scegline una dall\'elenco.'); } else if (k && !apriProva(k, { link: true })) dillo('Il link della prova non è completo: chiedi al docente di mandarlo di nuovo.'); }
 window.__app = { S, scena, get mod() { return mod; } };

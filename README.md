@@ -12,6 +12,7 @@ Simulatore didattico 3D per capire come si muovono auto e moto, come lavorano le
 - **Confronto**: le ultime otto prove restano in memoria, numerate. Si scelgono due prove e si guardano affiancate: ogni finestra ha la sua strada, il suo fondo e il suo carico.
 - **Spiegazioni**: sotto ogni comando si legge come si regola in officina, l'effetto diretto e gli effetti indiretti. Quando lo si muove compaiono le altre misure cambiate, calcolate in quel momento.
 - **Esplora**: regolazioni libere. **Guidata**: 23 clienti con un difetto da trovare, 12 per l'auto e 11 per la moto.
+- **Lezioni**: 100 esperienze guidate, 61 per l'auto e 39 per la moto, su 13 argomenti e tre livelli. Lo studente imposta i valori, prova, risponde, cambia una cosa e conclude. Aggiungendo `?lezione=41` all'indirizzo si apre subito quella lezione. Le risposte restano nel browser solo finché la scheda è aperta.
 - **Verifica**: un cliente a sorpresa, una sola consegna, punteggio su 100 e scheda finale da stampare o copiare. I valori si leggono solo dopo averli misurati. Non viene salvato nessun dato dello studente.
 - **Area docente**: si scelgono da uno a otto veicoli, il tempo, l'ordine e che cosa vede lo studente alla fine. Si ottengono un link e un codice.
 
@@ -53,6 +54,7 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 - `js/verifica.js`: pesi del punteggio (`PUNTI`), con i calcoli separati dall'interfaccia
 - `js/prova.js`: codice, tempo e svolgimento della prova preparata dal docente
 - `js/guardia.js`: controllo delle uscite durante la prova
+- `js/lezioni.js`: testi e valori delle 100 lezioni, da correggere qui; `js/lezioni-stato.js` calcola istruzioni e risultati, `js/lezioni-ui.js` le mostra
 - `js/variabili.js`: come si regola ogni variabile e che cosa comporta
 - `js/tipi.js`: pregi e limiti dei tipi di sospensione
 - `js/esiti.js`: frasi che descrivono le prove
