@@ -28,6 +28,16 @@
 </main>
 <div class="velo" id="velo" role="alertdialog" aria-live="assertive" hidden></div>
 <div class="segn-velo" id="segn" hidden></div>
+<script>
+// Dopo un aggiornamento il browser può avere ancora qualche file vecchio: se l'app non parte li riscarica tutti e riprova, una volta sola.
+addEventListener('error', function () {
+  if (window.__app) return; var t = 0, L = document.getElementById('load'); try { t = +sessionStorage.getItem('aggiornata') || 0; } catch (e) { return; }
+  if (Date.now() - t < 60000) { L.textContent = 'L\'app non è partita. Controlla la rete e ricarica la pagina tra qualche minuto.'; return; }
+  sessionStorage.setItem('aggiornata', Date.now()); L.textContent = 'Aggiorno l\'app…';
+  var F = performance.getEntriesByType('resource').map(function (r) { return r.name; }).filter(function (n) { return n.indexOf(location.origin) === 0 && /\.(js|css)(\?|$)/.test(n); });
+  Promise.all(F.concat(location.href).map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })).then(function () { location.reload(); });
+}, true);
+</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
