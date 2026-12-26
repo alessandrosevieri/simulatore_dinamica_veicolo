@@ -113,7 +113,7 @@ export function creaLezioni(app) {
     if (fase === 'libera') { Object.assign(S.aperti, { prova: !!L.t, mis: !L.t, reg: false, muovi: false, tipo: false }); S.affianca = false; }
     salva(); app.ridisegna(); suTesta();
   }
-  const suTesta = () => { $('#side').scrollTop = 0; if (innerWidth <= 760) requestAnimationFrame(() => $('#lezione')?.scrollIntoView({ block: 'start' })); };
+  const suTesta = () => { $('#side').scrollTop = 0; if (matchMedia('(max-width:760px) and (max-aspect-ratio:3/2)').matches) requestAnimationFrame(() => $('#lezione')?.scrollIntoView({ block: 'start' })); };
   function apri(n, ricordo = true) {
     const L = perNumero(n); if (!L) return false; S.modo = 'lezioni'; S.v = L.v; S.lez = null; app.azzera(); const m = ricordo && leggiS(L.n) || {}, F = Math.min(m.fatte || 0, L.passi.length);
     const z = S.lez = { L, k: m.k || 0, fase: 'leggi', cmd: [], runs: [], prev: m.prev || {}, prev0: m.prev0 || {}, risposte: m.risposte || {}, prime: m.prime || {}, vista: !!m.vista, log: m.log || [], ap: {} };

@@ -1,7 +1,7 @@
-// DOVE ARRIVANO LE SEGNALAZIONI. Due moduli Google, uno per cartella: ogni modulo ha una sola domanda di tipo «Paragrafo».
-// Tra gli apici va incollato il link precompilato del modulo (nel modulo: ⋮, «Precompila modulo», scrivi una parola, «Ottieni link»).
-// Se un link manca, le segnalazioni restano solo sul dispositivo di chi le ha scritte.
-export const MODULI = {
-  altro: '',     // cartella 1: segnalazioni fatte fuori dal compito
-  compito: ''    // cartella 2: segnalazioni fatte durante il compito
-};
+// DOVE ARRIVANO LE SEGNALAZIONI. Un foglio Google riempito da un programma Apps Script: ogni app ha il suo.
+// L'indirizzo serve solo ad aggiungere righe: da qui il foglio non si può leggere.
+export const VERSIONE = '2026-12-26.2';   // da cambiare a ogni aggiornamento dell'app
+const SITO = 'alessandrosevieri.github.io', INDIRIZZO = 'https://script.google.com/macros/s/AKfycbwm_VRI2Hls9gDpNifmC0kuT9_es8sVSNGKz5S5tNUVs5mwdpd7sveIRWIbFN8-YBPoHw/exec';
+/** il foglio vero si usa solo dal sito vero. Sul computer di prova l'indirizzo è finto; altrove non si invia niente */
+export const foglioPer = host => host === SITO ? INDIRIZZO : ['localhost', '127.0.0.1'].includes(host) ? '/foglio-prova' : '';
+export const FOGLIO = foglioPer(globalThis.location?.hostname);

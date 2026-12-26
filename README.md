@@ -55,7 +55,7 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 - `js/prova.js`: codice, tempo e svolgimento della prova preparata dal docente
 - `js/guardia.js`: controllo delle uscite durante la prova
 - `js/lezioni.js`: valori, domande e conclusioni delle 100 lezioni, da correggere qui; `js/lezioni-testi.js`: spiegazione iniziale, comportamento corretto e pericoli, da correggere qui; `js/lezioni-stato.js` calcola istruzioni e risultati, `js/lezioni-ui.js` le mostra
-- `js/segnalazioni.js`, `js/segnalazioni-ui.js`, `js/segnalazioni-config.js`: pulsante «Segnala un problema», cartelle e moduli di raccolta
+- `js/segnalazioni.js`, `js/segnalazioni-ui.js`, `js/segnalazioni-config.js`: pulsante «Segnala un problema», invio al foglio Google e codice del caso
 - `strumenti/segnalazioni.mjs`: rilegge una cartella e ricalcola i voti
 - `js/variabili.js`: come si regola ogni variabile e che cosa comporta
 - `js/tipi.js`: pregi e limiti dei tipi di sospensione
@@ -76,14 +76,12 @@ Settings -> Pages -> Deploy from a branch -> `main` -> `/ (root)` -> Save. Con u
 
 Il pulsante «Segnala un problema» è sempre in alto a sinistra, anche durante il compito. L'app allega da sola la situazione: valori impostati e risultati. Non chiede nomi.
 
-Le cartelle sono due: **fuori dal compito** e **durante il compito** (prova del docente o Verifica). Ogni cartella è un foglio Google, riempito da un modulo.
+Ogni segnalazione parte da sola verso un foglio Google con due schede: **Lezioni** e **Verifiche** (prova del docente o Verifica). «Arrivata» compare solo quando il foglio ha confermato. Senza rete resta sul dispositivo e riparte dopo. Il foglio scarta i doppioni.
 
-**Collegare i moduli, una volta sola:**
-1. Su Google Moduli si crea un modulo con una sola domanda di tipo «Paragrafo». Non deve chiedere l'accesso né raccogliere le email.
-2. Nel menu ⋮ si sceglie «Precompila modulo», si scrive una parola, si preme «Ottieni link» e si copia il link.
-3. Si ripete con un secondo modulo per l'altra cartella.
-4. I due link vanno in `js/segnalazioni-config.js`.
+Il foglio è riempito da un programma Apps Script. L'indirizzo sta in `js/segnalazioni-config.js` e serve solo ad aggiungere righe. Il foglio vero si usa solo dal sito; in locale (`localhost`) l'indirizzo è finto. A ogni aggiornamento dell'app si cambia `VERSIONE` nello stesso file.
 
-**Rivedere una cartella:** dal foglio si scarica il CSV e si esegue `node strumenti/segnalazioni.mjs file.csv`. Il comando elenca le segnalazioni, rifà ogni prova con la versione attuale dell'app e ricalcola i voti dei compiti. Le modifiche si decidono una per una con il docente.
+**Codice del caso**, uguale per tutte le segnalazioni nate nello stesso punto: `LEZ-041-FACILE-OSSERVA-2` (lezione, numero, livello, fase, prova), `GUI-A05` (Guidata), `VER-M03` (Verifica libera), `PRO-A05` (prova del docente), `ESP-AUTO-CURVA` (Esplora).
 
-Nel compito ogni segnalazione ha un codice, scritto anche nella scheda finale: il docente sa di chi è senza nomi nel foglio.
+**Rivedere le segnalazioni:** si scarica il foglio in Excel e si esegue `node strumenti/segnalazioni.mjs file.xlsx`. Il comando elenca le segnalazioni, rifà ogni prova con la versione attuale dell'app e ricalcola i voti. Si corregge solo quello che il docente ha confermato.
+
+Nel compito ogni segnalazione ha un numero, scritto anche nella scheda finale: il docente sa di chi è senza nomi nel foglio.
