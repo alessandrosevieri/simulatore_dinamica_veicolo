@@ -20,7 +20,10 @@ Simulatore didattico 3D per capire come si muovono auto e moto, come lavorano le
 
 1. Si apre l'indirizzo del sito aggiungendo in fondo `?docente`. Senza quella parola il pulsante non compare, quindi gli studenti non lo vedono. In fondo al pannello si preme «Area docente», si scelgono i veicoli e si copia il link o il codice.
 2. Con il link si apre subito la prova. Con il codice si va in «Verifica» e lo si scrive in «Hai un codice?».
-3. Lo studente stampa o copia la scheda finale. Il docente non riceve nulla in automatico: non c'è un server.
+3. Alla fine lo studente trova «Consegna al docente» sotto il punteggio: scrive nome e classe e consegna. Il risultato arriva per posta o nel foglio Google scelto dal docente nel portale. Il link contiene già la destinazione; con il codice scritto a mano il pannello chiede l'email del docente.
+4. Una prova già consegnata non si rifà ricaricando la pagina. Se la si ricomincia, la consegna dice quante volte è stata aperta su quel dispositivo.
+
+La consegna usa il modulo comune `https://alessandrosevieri.github.io/consegna.js`, che non si copia qui: lo carica `js/consegna-docente.js`. Lezioni, Guidata e Verifica libera non consegnano nulla. Email e parametro `consegna` non finiscono mai nelle segnalazioni.
 
 **Se lo studente esce dalla prova.** L'app se ne accorge quando cambia scheda, finestra o app, quando lascia lo schermo intero e quando chiude o ricarica la pagina. Copre la prova, segna ora e durata nella scheda e toglie i punti decisi dal docente. Se è impostata la consegna anticipata, la prova si chiude da sola. Un sito non può impedire di uscire e non vede un secondo telefono sul banco.
 
@@ -52,6 +55,7 @@ Assi: X a sinistra, Y in alto, Z in avanti. Campanatura positiva: parte alta del
 - `js/casi.js`: testi e valori dei casi; in fondo le risposte proposte nella Verifica
 - `js/grandezze.js`: spiegazioni di angoli e misure
 - `js/verifica.js`: pesi del punteggio (`PUNTI`), con i calcoli separati dall'interfaccia
+- `js/consegna-docente.js`: passa il risultato della prova al modulo comune di consegna
 - `js/prova.js`: codice, tempo e svolgimento della prova preparata dal docente
 - `js/guardia.js`: controllo delle uscite durante la prova
 - `js/lezioni.js`: valori, domande e conclusioni delle 100 lezioni, da correggere qui; `js/lezioni-testi.js`: spiegazione iniziale, comportamento corretto e pericoli, da correggere qui; `js/lezioni-stato.js` calcola istruzioni e risultati, `js/lezioni-ui.js` le mostra

@@ -58,5 +58,7 @@ export const spedisci = () => corsa ||= (async () => {
   } catch { /* senza rete restano ferme e ripartono dopo */ } return n;
 })().finally(() => { corsa = null; });
 export const statoDi = id => archivio().find(r => r.id === id)?.stato;
+/** toglie email e indirizzi di consegna da tutto quello che parte, anche se li ha scritti lo studente */
+export const ripulisci = r => JSON.parse(JSON.stringify(r, (k, x) => typeof x === 'string' ? x.replace(/([?&#]|\b)consegna=[^\s&#"]*/gi, '$1').replace(/[^\s@<>()",;:?&=]+(@|%40)[^\s@<>()",;:?&]+\.[a-z]{2,}/gi, '[email tolta]') : x));
 /** salva sul dispositivo, poi manda. Se un invio era già in corso aspetta e riparte */
-export async function registra(r) { const tenuta = salva([...archivio(), { ...r, versione: VERSIONE, stato: 'attesa' }]); if (corsa) await corsa; if (statoDi(r.id) !== 'arrivata') await spedisci(); return { stato: statoDi(r.id), tenuta }; }
+export async function registra(r) { r = ripulisci(r); const tenuta = salva([...archivio(), { ...r, versione: VERSIONE, stato: 'attesa' }]); if (corsa) await corsa; if (statoDi(r.id) !== 'arrivata') await spedisci(); return { stato: statoDi(r.id), tenuta }; }
