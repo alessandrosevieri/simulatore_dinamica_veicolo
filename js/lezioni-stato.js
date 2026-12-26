@@ -93,3 +93,34 @@ export function tabella(L, runs) {
   const X = EXTRA[L.v][L.t]; runs.forEach((r, i) => { if (L.t !== 'scossa') for (const [t, x] of confronto(r, r)) { if (X.some(q => q[0] === t) || (t === 'Deviazione' && L.t === 'frenata')) continue; metti(t.replace(' (1 = normale)', ''), i, x.trim().replace(' °', '°')); } for (const [t, f] of X) metti(t, i, f(r.esito)); if (L.v === 'auto') metti('Consumo gomme', i, it(Math.max(...r.esito.usura.flat()), 1)); if (L.t === 'dosso' && L.v === 'auto') metti('Tempo per calmarsi', i, it(r.esito.smorza, 1) + ' s'); });
   const R = [...M].map(([t, x]) => [t, ...x]), piatta = r => ['Consumo gomme', 'Scarto in frenata', 'Coni toccati', 'Tempo a fine estensione', 'Ruote interne', 'Deriva ant.', 'Deriva post.', 'Allargamento'].includes(r[0]) && r.slice(1).every(x => x === r[1]); return R.filter(r => !piatta(r));
 }
+
+/* ---------- comandi dentro la lezione ---------- */
+/** minimo, massimo e passo dei cursori, uguali a quelli del pannello. Chi non c'è qui è un elenco di scelte */
+export const LIMITI = { vel: [20, 130, 1], R: [20, 120, 5], dec: [.2, 1.2, .05], h: [.01, .1, .005], acc: [.1, 1.2, .05], passo: [12, 30, 1], buca: [.02, .12, .005], vento: [20, 120, 5], bauletto: [0, 40, 5], pilota: [50, 120, 5], camp: [-4, 2, .05], conv: [-2, 2, .05], inc: [0, 9, .1], pres: [1, 3.2, .1], boc: [0, 8, .5], amm: [.1, 1.6, .05], ced: [0, 45, 1], ar0: [0, 3, .1], ar1: [0, 3, .1], as0: [0, 45, 1], as1: [0, 45, 1], pre0: [0, 30, 1], pre1: [0, 30, 1], com0: [.25, 3, .05], com1: [.25, 3, .05], est0: [.25, 3, .05], est1: [.25, 3, .05], sfi: [0, 30, 1], amms: [0, 15, .5], serr: [-1, 1, .05], all: [-6, 6, .5], mof: [.5, 1.4, .05], oli: [.1, 1.3, .05], squ: [0, 1, .1], gri: [0, 1, .1], 'm.ro': [-4, 4, .1], 'm.be': [-4, 4, .1], 'm.su': [-.03, .07, .001] };
+export const SCELTE = { motrici: ['ant', 'post'], fondo: ['asciutto', 'bagnato', 'sconnesso'], carico: ['nessuno', 'passeggeri', 'bagagliaio', 'tetto'], passeggero: [0, 70], elet: [0, 1] };
+const nomeCorto = k => k.startsWith('m.') ? k : k.split('.')[0];
+export const limiti = (k, L) => { const n = nomeCorto(k); return n === 'vel' && L.t === 'scossa' ? [20, 220, 1] : LIMITI[n]; };
+export const scelteDi = (k, L) => k === 'tp' ? Object.keys(L.v === 'auto' ? TIPI_AUTO : TIPI_POST) : k === 'ta' ? Object.keys(TIPI_ANT) : SCELTE[nomeCorto(k)];
+/** come si scrive un valore di questa voce */
+export const scriviValore = (k, x, v) => k.startsWith('m.') ? MUOVI[v][k.slice(2)][1](x) : COMANDI[nomeCorto(k)][3](x);
+/** cambia una voce nello stato vero dell'app {reg, opz, man, vel(v)} */
+export function cambia(k, x, s, L) { const [a, w] = k.split('.'); if (a === 'vel') s.vel(x); else if (a === 'm') s.man[w] = x; else if (DI_OPZ.includes(a)) s.opz[a] = x; else REG[a](s.reg, x, RUOTE[w], L.v); }
+/** veicolo di serie e prova della lezione, prima di toccare qualunque comando */
+export const partenza = L => stato({ ...L, base: {}, passi: [{ set: {} }] }, 0);
+/** istruzioni del passo k ancora da fare a partire dallo stato s */
+export const daFare = (L, k, s) => { return raccogli(L, k).filter(i => !fatta(L, k, i, s)); };
+/** tutte le voci della lezione al passo k, con il loro valore giusto */
+export const raccogli = (L, k) => istruzioni({ ...L, passi: [L.passi[k], ...L.passi.filter((_, j) => j !== k)] }, 0);
+/** nomi dei comandi che cambiano dopo la prima prova */
+export const cheCambia = L => [...new Set(L.passi.flatMap((_, k) => k ? istruzioni(L, k).map(i => i.nome) : []))];
+
+/* ---------- previsione prima della prova ---------- */
+const A_PAROLE = { Coda: ['tiene', 'parte'], Esito: ['tiene', 'tocca la pedana', 'cade'], Sbacchettamento: ['si spegne subito', 'si spegne lentamente', 'non si spegne'], Serpeggiamento: ['si spegne subito', 'si spegne lentamente', 'non si spegne'], 'Manubrio girato': ['dritto', 'a sinistra', 'a destra'], Deviazione: ['va dritta', 'a sinistra', 'a destra'], 'Scarto in frenata': ['va dritta', 'a sinistra', 'a destra'] };
+const numero = x => /solleva/.test(x) ? 0 : parseFloat(x.replace(',', '.').replace('−', '-')), U = 'resta quasi uguale';
+/** le risposte tra cui lo studente sceglie, a seconda della grandezza */
+export const previsioni = L => L.modo === 'coda' ? ['si abbassa di più', 'si alza di più', U] : L.modo === 'zero' ? ['si allontana da zero', 'torna verso zero', U] : A_PAROLE[L.g] && L.modo !== 'n' ? A_PAROLE[L.g] : /^Campanatura/.test(L.g) ? ['più positiva', 'più negativa', U] : ['aumenta', 'diminuisce', U];
+/** che cosa è successo davvero alla grandezza tra la prova k-1 e la k: {esito, prima, dopo} */
+export function accaduto(L, runs, k) {
+  const r = tabella(L, runs.slice(0, k + 1)).find(x => x[0] === L.g); if (!r) return { esito: previsioni(L).at(-1), prima: '', dopo: '' }; const a = r[k], b = r[k + 1], P = previsioni(L); if (!P.includes(U)) return { esito: P.find(p => b.includes(p)) ?? P[0], prima: a, dopo: b };
+  let x = numero(a), y = numero(b); if (L.modo === 'zero') { x = Math.abs(x); y = Math.abs(y); } const d = y - x, uguale = Math.abs(d) < (L.soglia ?? .04) * Math.max(Math.abs(x), Math.abs(y)); return { esito: uguale || !d ? U : d > 0 ? P[0] : P[1], prima: a, dopo: b };
+}
